@@ -40,7 +40,7 @@ export function Layout() {
     <div className="shell">
       <aside className={`sidebar ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
         <div className="brand">
-          <div className="brand-mark"><img src="/favicon.svg" width="36" height="36" alt="" /></div>
+          <img className="brand-logo" src="/logo-wajd.png" width="34" height="47" alt="" />
           <div>
             <div className="brand-name">{t('دار وجد')}</div>
             <div className="small" style={{ color: 'var(--paper-400)' }}>{t('لوحة التحكم')}</div>
