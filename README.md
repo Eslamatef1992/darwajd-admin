@@ -51,10 +51,15 @@ Built for a landscape tablet or laptop at a fair stand.
 
 ## Deploying
 
-`npm run build` produces static files in `dist/`. Serve them with nginx on the same domain as the API (so `/api` reaches the Node server), with every unknown path falling back to `index.html`:
+The admin is served at `https://admin.darwajd.com` and calls the API at `https://back.darwajd.com` (set in `.env.production`, which holds no secrets). Both point to 187.124.162.239.
+
+`npm run build` produces static files in `dist/`. Copy them to the server (for example `/var/www/darwajd-admin`) and serve them with nginx, with HTTPS from Let's Encrypt (`certbot --nginx -d admin.darwajd.com`):
 
 ```nginx
-location /api/ { proxy_pass http://127.0.0.1:4000; }
-location /uploads/ { proxy_pass http://127.0.0.1:4000; }
-location / { try_files $uri /index.html; }
+server {
+  server_name admin.darwajd.com;
+  root /var/www/darwajd-admin;
+  location /assets/ { expires 1y; add_header Cache-Control "public, immutable"; }
+  location / { try_files $uri /index.html; }
+}
 ```
