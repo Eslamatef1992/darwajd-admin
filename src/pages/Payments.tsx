@@ -23,17 +23,17 @@ export function PaymentsPage() {
   const { data, isLoading } = useQuery({ queryKey: ['payments', page, status, provider, q], queryFn: () => api<Page<PaymentRow>>('/payments', { query: { page, status, provider, search: q } }), placeholderData: keepPreviousData });
   const recheck = useMutation({
     mutationFn: (id: number) => api(`/payments/${id}/recheck`, { body: {} }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['payments'] }); toast(t('تم التحقق من UPayments')); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['payments'] }); toast(t('تم التحقق من Tap')); },
     onError: (e: ApiError) => toast(e.message, 'error'),
   });
   return (
     <>
-      <PageHeader title={t('المدفوعات')} sub={t('عمليات UPayments والدفع في المعارض')} />
+      <PageHeader title={t('المدفوعات')} sub={t('عمليات Tap والدفع في المعارض')} />
       <Card>
         <div className="toolbar">
           <Input className="search" placeholder={t('رقم الطلب أو Track ID أو المرجع')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           <Select value={provider} onChange={(e) => { setProvider(e.target.value); setPage(1); }}>
-            <option value="">{t('كل المصادر')}</option><option value="upayments">UPayments</option><option value="cash">{t('نقداً')}</option><option value="card_terminal">{t('جهاز كي نت')}</option>
+            <option value="">{t('كل المصادر')}</option><option value="tap">Tap</option><option value="upayments">UPayments</option><option value="cash">{t('نقداً')}</option><option value="card_terminal">{t('جهاز كي نت')}</option>
           </Select>
           <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
             <option value="">{t('كل الحالات')}</option>{Object.entries(statusPill).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -48,11 +48,11 @@ export function PaymentsPage() {
                   <tr key={p.id}>
                     <td className="small">{dateTime(p.created_at)}</td>
                     <td><Link to={`/orders/${p.order_id}`} className="num">{p.order_number}</Link><div className="small muted">{p.customer_name}</div></td>
-                    <td>{providerLabel[p.provider]}{p.method && p.provider === 'upayments' && <div className="small muted">{paymentMethod[p.method] ?? p.method}</div>}</td>
+                    <td>{providerLabel[p.provider]}{p.method && (p.provider === 'tap' || p.provider === 'upayments') && <div className="small muted">{paymentMethod[p.method] ?? p.method}</div>}</td>
                     <td className="num small">{p.track_id ?? p.reference ?? '—'}</td>
                     <td><Pill tone={statusPill[p.status].tone}>{statusPill[p.status].label}</Pill></td>
                     <td className="num">{kwd(p.amount)}</td>
-                    <td>{p.provider === 'upayments' && p.status === 'pending' && p.track_id && <Button variant="ghost" size="sm" loading={recheck.isPending && recheck.variables === p.id} onClick={() => recheck.mutate(p.id)}>{t('تحقق الآن')}</Button>}</td>
+                    <td>{p.provider === 'tap' && p.status === 'pending' && p.track_id && <Button variant="ghost" size="sm" loading={recheck.isPending && recheck.variables === p.id} onClick={() => recheck.mutate(p.id)}>{t('تحقق الآن')}</Button>}</td>
                   </tr>
                 ))}
               </tbody>

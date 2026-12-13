@@ -53,7 +53,7 @@ export function OrderDetailPage() {
 
   const a = o.shipping_address;
   const refundable = toFils(o.total) - toFils(o.refunded_total);
-  const canRefund = user?.role === 'admin' && o.channel === 'web' && refundable > 0 && o.payments.some((p) => p.provider === 'upayments' && p.status === 'captured');
+  const canRefund = user?.role === 'admin' && o.channel === 'web' && refundable > 0 && o.payments.some((p) => p.provider === 'tap' && p.status === 'captured');
 
   return (
     <>
@@ -77,7 +77,7 @@ export function OrderDetailPage() {
           )}
         </div>}
       />
-      {o.status === 'payment_failed' && <div className="banner red">{t('فشل الدفع عبر UPayments. أُرسل للعميل بريد بإعادة المحاولة، والكتب أعيدت للمخزون.')}</div>}
+      {o.status === 'payment_failed' && <div className="banner red">{t('فشل الدفع عبر Tap. أُرسل للعميل بريد بإعادة المحاولة، والكتب أعيدت للمخزون.')}</div>}
       {o.stock_conflict ? <div className="banner amber">{t('هذا البيع تم دون اتصال وتجاوز المخزون المتاح. راجع جرد هذه الكتب.')}</div> : null}
 
       <div className="grid-3" style={{ gridTemplateColumns: '2fr 1fr', alignItems: 'start' }}>
@@ -116,7 +116,7 @@ export function OrderDetailPage() {
                 {o.payments.length === 0 && <tr><td colSpan={5} className="muted">{t('لا توجد عمليات دفع بعد')}</td></tr>}
                 {o.payments.map((p) => (
                   <tr key={p.id}>
-                    <td>{providerLabel[p.provider]}{p.method && p.provider === 'upayments' ? ` · ${paymentMethod[p.method] ?? p.method}` : ''}</td>
+                    <td>{providerLabel[p.provider]}{p.method && (p.provider === 'tap' || p.provider === 'upayments') ? ` · ${paymentMethod[p.method] ?? p.method}` : ''}</td>
                     <td className="num small">{p.track_id ?? p.reference ?? '—'}{p.cash_given && <div className="muted">{t('استلم')} {kwd(p.cash_given)}</div>}</td>
                     <td><Pill tone={p.status === 'captured' ? 'green' : p.status === 'failed' ? 'red' : p.status === 'refunded' ? 'gray' : 'amber'}>{({ captured: t('ناجح'), failed: t('فشل'), refunded: t('مسترجع'), pending: t('معلق') } as Record<string, string>)[p.status]}</Pill></td>
                     <td className="num">{kwd(p.amount)}</td>
@@ -187,7 +187,7 @@ export function OrderDetailPage() {
           onClose={() => setConfirm(null)}
         />
       )}
-      {refundOpen && <RefundModal order={o} max={refundable} onClose={() => setRefundOpen(false)} onDone={(d) => { refresh(d); setRefundOpen(false); toast(t('تم إرسال الاسترجاع إلى UPayments')); }} />}
+      {refundOpen && <RefundModal order={o} max={refundable} onClose={() => setRefundOpen(false)} onDone={(d) => { refresh(d); setRefundOpen(false); toast(t('تم إرسال الاسترجاع إلى Tap')); }} />}
     </>
   );
 }
@@ -207,7 +207,7 @@ function RefundModal({ order, max, onClose, onDone }: { order: OrderDetail; max:
       <Button variant="danger" loading={m.isPending} disabled={invalid} onClick={() => m.mutate()}>{t('استرجاع')} {kwd(amount)}</Button>
       <Button variant="outline" onClick={onClose}>{t('تراجع')}</Button>
     </>}>
-      <p className="muted" style={{ margin: 0 }}>{t('سيُعاد المبلغ إلى وسيلة الدفع الأصلية عبر UPayments. لا يمكن التراجع عن هذه الخطوة.')}</p>
+      <p className="muted" style={{ margin: 0 }}>{t('سيُعاد المبلغ إلى وسيلة الدفع الأصلية عبر Tap. لا يمكن التراجع عن هذه الخطوة.')}</p>
       {m.error && <div className="banner red">{(m.error as ApiError).message}</div>}
       <Field label={t('المبلغ (د.ك)')} hint={t('الحد الأقصى {0}', kwd(fromFils(max)))} error={amount && invalid ? t('المبلغ غير صحيح') : undefined}>
         <Input ltr inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />

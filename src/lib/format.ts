@@ -52,7 +52,7 @@ export const paymentMethod: Record<string, string> = {
   cash: t('نقداً'), card: t('بطاقة (كي نت)'), split: t('نقداً + بطاقة'),
 };
 
-export const providerLabel: Record<string, string> = { upayments: 'UPayments', cash: t('نقداً'), card_terminal: t('جهاز كي نت') };
+export const providerLabel: Record<string, string> = { tap: 'Tap', upayments: 'UPayments', cash: t('نقداً'), card_terminal: t('جهاز كي نت') };
 
 export const roleLabel = { admin: t('مدير'), editor: t('محرر'), sales: t('موظف مبيعات') } as const;
 

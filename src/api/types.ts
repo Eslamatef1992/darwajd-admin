@@ -10,7 +10,7 @@ export interface OrderRow {
   created_at: string; item_count: number;
 }
 export interface OrderItem { id: number; book_id: number | null; title: string; unit_price: string; quantity: number; line_discount: string; line_total: string; returned_quantity: number; cover_url?: string | null; isbn?: string | null }
-export interface Payment { id: number; provider: 'upayments' | 'cash' | 'card_terminal'; method: string | null; amount: string; cash_given: string | null; status: string; track_id: string | null; payment_id: string | null; reference: string | null; created_at: string }
+export interface Payment { id: number; provider: 'tap' | 'upayments' | 'cash' | 'card_terminal'; method: string | null; amount: string; cash_given: string | null; status: string; track_id: string | null; payment_id: string | null; reference: string | null; created_at: string }
 export interface OrderEvent { id: number; type: string; from_status: string | null; to_status: string | null; note: string | null; admin_name: string | null; created_at: string }
 export interface Address { governorate: string; area: string; block: string; street: string; avenue?: string; house: string; floor?: string; flat?: string; notes?: string }
 export interface OrderDetail extends Omit<OrderRow, 'item_count'> {
