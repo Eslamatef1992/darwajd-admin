@@ -32,6 +32,17 @@ export function Textarea({ className = '', ...rest }: TextareaHTMLAttributes<HTM
   return <textarea className={`textarea ${className}`} {...rest} />;
 }
 
+/** On/off toggle with its label. */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return (
+    <label className={`switch ${checked ? 'on' : ''}`}>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="track" aria-hidden="true"><i /></span>
+      <span>{label}</span>
+    </label>
+  );
+}
+
 export function Pill({ tone, children }: { tone: 'green' | 'amber' | 'red' | 'blue' | 'gray'; children: ReactNode }) {
   return <span className={`pill ${tone}`}>{children}</span>;
 }

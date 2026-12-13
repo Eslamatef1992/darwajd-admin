@@ -27,6 +27,7 @@ export function Layout() {
       { to: '/books', label: t('الكتب والمخزون') },
       { to: '/authors', label: t('المؤلفون') },
       { to: '/categories', label: t('الرفوف') },
+      { to: '/banners', label: t('البنرات') },
     ] },
     { title: t('العملاء'), items: [{ to: '/customers', label: t('العملاء') }] },
     { title: t('الإعدادات'), items: [

@@ -27,6 +27,13 @@ export interface Book {
   isbn: string | null; price: string; sale_price: string | null; stock: number; low_stock_threshold: number;
   cover_url: string | null; format: string | null; pages: number | null; description: string | null; status: 'draft' | 'published';
   author_name?: string | null; category_name?: string | null; shelf_color?: ShelfColor | null; created_at: string;
+  is_bestseller?: number | boolean; is_new_arrival?: number | boolean; is_offer?: number | boolean;
+  price_sar?: string | null; price_aed?: string | null; price_qar?: string | null; price_bhd?: string | null; price_omr?: string | null;
+}
+export interface Banner {
+  id: number; placement: 'hero' | 'quote'; book_id: number | null; book_title?: string | null; book_cover?: string | null; book_status?: string | null;
+  eyebrow_ar: string | null; eyebrow_en: string | null; title_ar: string | null; title_en: string | null; text_ar: string | null; text_en: string | null;
+  image_url: string | null; button_ar: string | null; button_en: string | null; link_url: string | null; sort_order: number; active: number | boolean;
 }
 export interface Author { id: number; name_ar: string; name_en: string | null; slug: string; bio: string | null; photo_url: string | null; book_count?: number }
 export interface Category { id: number; name_ar: string; name_en: string | null; slug: string; shelf_color: ShelfColor; banner_url: string | null; sort_order: number; book_count?: number }

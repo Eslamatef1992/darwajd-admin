@@ -7,6 +7,7 @@ import { Card } from './components/ui';
 import { AuthorsPage } from './pages/Authors';
 import { BookFormPage } from './pages/BookForm';
 import { BooksPage } from './pages/Books';
+import { BannersPage } from './pages/Banners';
 import { CategoriesPage } from './pages/Categories';
 import { CouponsPage } from './pages/Coupons';
 import { CustomerDetailPage, CustomersPage } from './pages/Customers';
@@ -52,6 +53,7 @@ export function App() {
         <Route path="books/:id" element={<BookFormPage />} />
         <Route path="authors" element={<AuthorsPage />} />
         <Route path="categories" element={<CategoriesPage />} />
+        <Route path="banners" element={<BannersPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="customers/:id" element={<CustomerDetailPage />} />
         <Route path="profile" element={<ProfilePage />} />

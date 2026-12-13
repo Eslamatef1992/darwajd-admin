@@ -5,7 +5,7 @@ import { api, ApiError, type Page } from '../api/client';
 import type { Author, Book, Category, StockMovement } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { ImageUpload } from '../components/ImageUpload';
-import { Button, Card, ConfirmModal, Field, Input, Modal, PageHeader, Pagination, Pill, Select, Textarea, useToast } from '../components/ui';
+import { Button, Card, ConfirmModal, Field, Input, Modal, PageHeader, Pagination, Pill, Select, Switch, Textarea, useToast } from '../components/ui';
 import { dateTime, stockReason, toFils } from '../lib/format';
 import { StockPill } from './Books';
 import { t } from '../i18n';
@@ -13,8 +13,21 @@ import { t } from '../i18n';
 type Form = {
   title_ar: string; title_en: string; author_id: string; category_id: string; isbn: string; price: string; sale_price: string;
   stock: string; low_stock_threshold: string; cover_url: string | null; format: string; pages: string; description: string; status: 'draft' | 'published';
+  is_bestseller: boolean; is_new_arrival: boolean; is_offer: boolean;
+  price_sar: string; price_aed: string; price_qar: string; price_bhd: string; price_omr: string;
 };
-const empty: Form = { title_ar: '', title_en: '', author_id: '', category_id: '', isbn: '', price: '', sale_price: '', stock: '0', low_stock_threshold: '5', cover_url: null, format: t('غلاف ورقي'), pages: '', description: '', status: 'draft' };
+
+/** GCC prices the admin can set per book (Kuwait is the main KWD price). Empty = converted with the currency rates. */
+const countryPrices = [
+  { key: 'price_sar', label: 'السعودية', unit: 'ر.س', ph: '0.00' },
+  { key: 'price_qar', label: 'قطر', unit: 'ر.ق', ph: '0.00' },
+  { key: 'price_aed', label: 'الإمارات', unit: 'د.إ', ph: '0.00' },
+  { key: 'price_bhd', label: 'البحرين', unit: 'د.ب', ph: '0.000' },
+  { key: 'price_omr', label: 'عُمان', unit: 'ر.ع', ph: '0.000' },
+] as const;
+const noPrices = { price_sar: '', price_aed: '', price_qar: '', price_bhd: '', price_omr: '' };
+const trimZeros = (v: string | null | undefined) => (v ? String(Number(v)) : '');
+const empty: Form = { title_ar: '', title_en: '', author_id: '', category_id: '', isbn: '', price: '', sale_price: '', stock: '0', low_stock_threshold: '5', cover_url: null, format: t('غلاف ورقي'), pages: '', description: '', status: 'draft', is_bestseller: false, is_new_arrival: false, is_offer: false, ...noPrices };
 
 export function BookFormPage() {
   const { id } = useParams();
@@ -22,7 +35,8 @@ export function BookFormPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
-  const { can } = useAuth();
+  const { can, user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [form, setForm] = useState<Form>(empty);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [stockOpen, setStockOpen] = useState(false);
@@ -39,6 +53,8 @@ export function BookFormPage() {
       title_ar: b.title_ar, title_en: b.title_en ?? '', author_id: b.author_id ? String(b.author_id) : '', category_id: b.category_id ? String(b.category_id) : '',
       isbn: b.isbn ?? '', price: b.price, sale_price: b.sale_price ?? '', stock: String(b.stock), low_stock_threshold: String(b.low_stock_threshold),
       cover_url: b.cover_url, format: b.format ?? '', pages: b.pages ? String(b.pages) : '', description: b.description ?? '', status: b.status,
+      is_bestseller: !!Number(b.is_bestseller ?? 0), is_new_arrival: !!Number(b.is_new_arrival ?? 0), is_offer: !!Number(b.is_offer ?? 0),
+      price_sar: trimZeros(b.price_sar), price_aed: trimZeros(b.price_aed), price_qar: trimZeros(b.price_qar), price_bhd: trimZeros(b.price_bhd), price_omr: trimZeros(b.price_omr),
     });
   }, [book.data]);
 
@@ -46,9 +62,11 @@ export function BookFormPage() {
 
   const save = useMutation({
     mutationFn: () => {
-      const { stock, ...rest } = form;
+      const { stock, price_sar, price_aed, price_qar, price_bhd, price_omr, ...rest } = form;
       const body = {
         ...rest,
+        // Only the admin may change GCC prices (the API ignores them from other roles too).
+        ...(isAdmin ? { price_sar, price_aed, price_qar, price_bhd, price_omr } : {}),
         author_id: form.author_id ? Number(form.author_id) : null,
         category_id: form.category_id ? Number(form.category_id) : null,
         pages: form.pages ? Number(form.pages) : null,
@@ -149,6 +167,19 @@ export function BookFormPage() {
               <Field label={t('تنبيه عند انخفاض المخزون إلى')}><Input ltr inputMode="numeric" value={form.low_stock_threshold} onChange={(e) => set('low_stock_threshold', e.target.value.replace(/\D/g, ''))} /></Field>
             </div>
           </Card>
+          {isAdmin && (
+            <Card title={t('أسعار دول الخليج')} pad>
+              <p className="small muted" style={{ marginTop: 0 }}>{t('سعر الكتاب بعملة كل دولة كما يظهر للزائر. اتركه فارغاً ليُحسب من سعر الكويت بسعر الصرف في الإعدادات.')}</p>
+              <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                <Field label={t('الكويت (د.ك)')}><Input ltr value={form.price} disabled /></Field>
+                {countryPrices.map((c) => (
+                  <Field key={c.key} label={`${t(c.label)} (${t(c.unit)})`} error={errors[c.key]}>
+                    <Input ltr inputMode="decimal" placeholder={c.ph} value={form[c.key]} invalid={!!errors[c.key]} onChange={(e) => set(c.key, e.target.value.replace(/[^\d.]/g, ''))} />
+                  </Field>
+                ))}
+              </div>
+            </Card>
+          )}
           {!isNew && <StockHistory bookId={Number(id)} />}
         </div>
         <div className="stack">
@@ -156,6 +187,14 @@ export function BookFormPage() {
             <div className="stack" style={{ gap: 8 }}>
               <label className="checkbox"><input type="radio" name="status" checked={form.status === 'published'} onChange={() => set('status', 'published')} /> {t('منشور في الموقع')}</label>
               <label className="checkbox"><input type="radio" name="status" checked={form.status === 'draft'} onChange={() => set('status', 'draft')} /> {t('مسودة (مخفي)')}</label>
+            </div>
+          </Card>
+          <Card title={t('أقسام الموقع')} pad>
+            <div className="stack" style={{ gap: 12 }}>
+              <Switch checked={form.is_bestseller} onChange={(v) => set('is_bestseller', v)} label={t('الأكثر مبيعاً')} />
+              <Switch checked={form.is_new_arrival} onChange={(v) => set('is_new_arrival', v)} label={t('وصل حديثاً')} />
+              <Switch checked={form.is_offer} onChange={(v) => set('is_offer', v)} label={t('العروض')} />
+              <div className="small muted">{t('يظهر الكتاب في هذه الأقسام في الصفحة الرئيسية وصفحاتها. لا يغيّر نشر كتاب البنر الرئيسي؛ البنرات من صفحة «البنرات».')}</div>
             </div>
           </Card>
           <Card title={t('صورة الغلاف')} pad>
