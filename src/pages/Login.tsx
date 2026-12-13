@@ -2,15 +2,16 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Button, Field, Input } from '../components/ui';
+import { Button, Field, Input, LangToggle } from '../components/ui';
+import { t } from '../i18n';
 
 function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-page">
       <div className="auth-art">
         <img src="/favicon.svg" width="64" height="64" alt="" />
-        <div className="big">دار وجد</div>
-        <p>إدارة الكتب والطلبات والمعارض من مكان واحد.</p>
+        <div className="big">{t('دار وجد')}</div>
+        <p>{t('إدارة الكتب والطلبات والمعارض من مكان واحد.')}</p>
       </div>
       <div className="auth-form">{children}</div>
     </div>
@@ -45,17 +46,17 @@ export function LoginPage() {
   return (
     <AuthShell>
       <form onSubmit={submit} noValidate>
-        <h1>تسجيل الدخول</h1>
-        <p className="muted" style={{ margin: 0 }}>لوحة تحكم دار وجد ونقطة البيع في المعارض</p>
+        <div className="row" style={{ justifyContent: 'space-between' }}><h1>{t('تسجيل الدخول')}</h1><LangToggle /></div>
+        <p className="muted" style={{ margin: 0 }}>{t('لوحة تحكم دار وجد ونقطة البيع في المعارض')}</p>
         {error && <div className="banner red" role="alert">{error}</div>}
-        <Field label="البريد الإلكتروني" htmlFor="email">
+        <Field label={t('البريد الإلكتروني')} htmlFor="email">
           <Input id="email" type="email" ltr autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </Field>
-        <Field label="كلمة المرور" htmlFor="password">
+        <Field label={t('كلمة المرور')} htmlFor="password">
           <Input id="password" type="password" ltr autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </Field>
-        <Link to="/forgot-password" className="small">نسيت كلمة المرور؟</Link>
-        <Button type="submit" size="lg" loading={loading} disabled={!email || !password}>دخول</Button>
+        <Link to="/forgot-password" className="small">{t('نسيت كلمة المرور؟')}</Link>
+        <Button type="submit" size="lg" loading={loading} disabled={!email || !password}>{t('دخول')}</Button>
       </form>
     </AuthShell>
   );
@@ -85,22 +86,22 @@ export function ForgotPasswordPage() {
     <AuthShell>
       {sent ? (
         <form onSubmit={(e) => e.preventDefault()}>
-          <h1>تحقق من بريدك</h1>
+          <h1>{t('تحقق من بريدك')}</h1>
           <p className="muted" style={{ margin: 0 }}>
-            إذا كان <span className="num">{email}</span> مسجلاً لدينا، فستصلك رسالة فيها رابط لتعيين كلمة مرور جديدة. الرابط صالح لمدة ساعة.
+            {t('إذا كان')} <span className="num">{email}</span> {t('مسجلاً لدينا، فستصلك رسالة فيها رابط لتعيين كلمة مرور جديدة. الرابط صالح لمدة ساعة.')}
           </p>
-          <Link to="/login">العودة لتسجيل الدخول</Link>
+          <Link to="/login">{t('العودة لتسجيل الدخول')}</Link>
         </form>
       ) : (
         <form onSubmit={submit}>
-          <h1>نسيت كلمة المرور</h1>
-          <p className="muted" style={{ margin: 0 }}>أدخل بريدك وسنرسل لك رابط إعادة التعيين.</p>
+          <h1>{t('نسيت كلمة المرور')}</h1>
+          <p className="muted" style={{ margin: 0 }}>{t('أدخل بريدك وسنرسل لك رابط إعادة التعيين.')}</p>
           {error && <div className="banner red">{error}</div>}
-          <Field label="البريد الإلكتروني" htmlFor="email">
+          <Field label={t('البريد الإلكتروني')} htmlFor="email">
             <Input id="email" type="email" ltr value={email} onChange={(e) => setEmail(e.target.value)} required />
           </Field>
-          <Button type="submit" size="lg" loading={loading} disabled={!email}>إرسال الرابط</Button>
-          <Link to="/login" className="small">العودة لتسجيل الدخول</Link>
+          <Button type="submit" size="lg" loading={loading} disabled={!email}>{t('إرسال الرابط')}</Button>
+          <Link to="/login" className="small">{t('العودة لتسجيل الدخول')}</Link>
         </form>
       )}
     </AuthShell>
@@ -135,31 +136,31 @@ export function ResetPasswordPage() {
     <AuthShell>
       {done ? (
         <form onSubmit={(e) => e.preventDefault()}>
-          <h1>تم تغيير كلمة المرور</h1>
-          <p className="muted" style={{ margin: 0 }}>يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.</p>
-          <Link to="/login" className="btn btn-primary btn-lg">تسجيل الدخول</Link>
+          <h1>{t('تم تغيير كلمة المرور')}</h1>
+          <p className="muted" style={{ margin: 0 }}>{t('يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.')}</p>
+          <Link to="/login" className="btn btn-primary btn-lg">{t('تسجيل الدخول')}</Link>
         </form>
       ) : !token ? (
         <form onSubmit={(e) => e.preventDefault()}>
-          <h1>الرابط غير صالح</h1>
-          <p className="muted">اطلب رابطاً جديداً لإعادة التعيين.</p>
-          <Link to="/forgot-password">طلب رابط جديد</Link>
+          <h1>{t('الرابط غير صالح')}</h1>
+          <p className="muted">{t('اطلب رابطاً جديداً لإعادة التعيين.')}</p>
+          <Link to="/forgot-password">{t('طلب رابط جديد')}</Link>
         </form>
       ) : (
         <form onSubmit={submit}>
-          <h1>كلمة مرور جديدة</h1>
+          <h1>{t('كلمة مرور جديدة')}</h1>
           {error && (
             <div className="banner red">
-              {error} <Link to="/forgot-password">اطلب رابطاً جديداً</Link>
+              {error} <Link to="/forgot-password">{t('اطلب رابطاً جديداً')}</Link>
             </div>
           )}
-          <Field label="كلمة المرور الجديدة" hint="٨ أحرف على الأقل" htmlFor="pw">
+          <Field label={t('كلمة المرور الجديدة')} hint={t('٨ أحرف على الأقل')} htmlFor="pw">
             <Input id="pw" type="password" ltr value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
-          <Field label="تأكيد كلمة المرور" error={mismatch ? 'كلمتا المرور غير متطابقتين' : undefined} htmlFor="pw2">
+          <Field label={t('تأكيد كلمة المرور')} error={mismatch ? t('كلمتا المرور غير متطابقتين') : undefined} htmlFor="pw2">
             <Input id="pw2" type="password" ltr invalid={mismatch} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </Field>
-          <Button type="submit" size="lg" loading={loading} disabled={password.length < 8 || password !== confirm}>حفظ</Button>
+          <Button type="submit" size="lg" loading={loading} disabled={password.length < 8 || password !== confirm}>{t('حفظ')}</Button>
         </form>
       )}
     </AuthShell>

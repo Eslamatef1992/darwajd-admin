@@ -19,6 +19,7 @@ import { PosSessionsPage } from './pages/PosSessions';
 import { SettingsPage } from './pages/Settings';
 import { ProfilePage, UsersPage } from './pages/Users';
 import { PosApp } from './pos/PosApp';
+import { t } from './i18n';
 
 /** Requires login; `roles` limits who may open the page (admins always can). */
 function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
@@ -26,7 +27,7 @@ function Guard({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const location = useLocation();
   if (loading) return <div style={{ display: 'grid', placeItems: 'center', height: '100%' }}><span className="spinner" /></div>;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  if (roles && !can(...roles)) return user.role === 'sales' ? <Navigate to="/pos" replace /> : <Card pad>ليست لديك صلاحية لهذه الصفحة.</Card>;
+  if (roles && !can(...roles)) return user.role === 'sales' ? <Navigate to="/pos" replace /> : <Card pad>{t('ليست لديك صلاحية لهذه الصفحة.')}</Card>;
   return <>{children}</>;
 }
 
@@ -57,7 +58,7 @@ export function App() {
         <Route path="pos-sessions" element={<Guard roles={adminOnly}><PosSessionsPage /></Guard>} />
         <Route path="settings" element={<Guard roles={adminOnly}><SettingsPage /></Guard>} />
         <Route path="users" element={<Guard roles={adminOnly}><UsersPage /></Guard>} />
-        <Route path="*" element={<Card pad>الصفحة غير موجودة.</Card>} />
+        <Route path="*" element={<Card pad>{t('الصفحة غير موجودة.')}</Card>} />
       </Route>
     </Routes>
   );

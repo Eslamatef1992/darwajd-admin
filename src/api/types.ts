@@ -40,6 +40,8 @@ export interface Settings {
   store_name: string; delivery_fee: string; free_shipping_threshold: string; whatsapp_number: string; instagram_url: string;
   default_low_stock_threshold: number; pos_cash_difference_threshold: string; pos_return_days: number;
   governorates: { name: string; areas: string[] }[];
+  /** Units of each GCC currency per 1 KWD, for showing prices on the website (orders are charged in KWD). */
+  currency_rates?: Record<string, number | string>;
 }
 
 export interface PosSession {

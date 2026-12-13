@@ -6,6 +6,7 @@ import type { OrderRow, OrderStatus } from '../api/types';
 import { Button, Card, Empty, Input, PageHeader, Pagination, Pill, Select, SkeletonRows } from '../components/ui';
 import { dateTime, kwd, orderStatus, paymentMethod, paymentStatus } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
+import { t } from '../i18n';
 
 const tabs: (OrderStatus | '')[] = ['', 'pending_payment', 'paid', 'processing', 'shipped', 'delivered', 'cancelled'];
 
@@ -56,34 +57,34 @@ export function OrdersPage() {
 
   return (
     <>
-      <PageHeader title="الطلبات" sub="طلبات الموقع ومبيعات المعارض" actions={<Button variant="outline" onClick={exportCsv}>تصدير CSV</Button>} />
+      <PageHeader title={t('الطلبات')} sub={t('طلبات الموقع ومبيعات المعارض')} actions={<Button variant="outline" onClick={exportCsv}>{t('تصدير CSV')}</Button>} />
       <Card>
         <div className="tabs" role="tablist">
-          {tabs.map((t) => (
-            <button key={t || 'all'} role="tab" aria-selected={filters.status === t} className={`tab ${filters.status === t ? 'active' : ''}`} onClick={() => set('status', t)}>
-              {t ? orderStatus[t].label : 'الكل'}
-              {t && counts.data?.[t] ? <span className="count num">{counts.data[t]}</span> : null}
+          {tabs.map((tab) => (
+            <button key={tab || 'all'} role="tab" aria-selected={filters.status === tab} className={`tab ${filters.status === tab ? 'active' : ''}`} onClick={() => set('status', tab)}>
+              {tab ? orderStatus[tab].label : t('الكل')}
+              {tab && counts.data?.[tab] ? <span className="count num">{counts.data[tab]}</span> : null}
             </button>
           ))}
         </div>
         <div className="toolbar">
-          <Input className="search" placeholder="ابحث برقم الطلب أو الهاتف أو الاسم" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="بحث" />
-          <Select value={filters.channel} onChange={(e) => set('channel', e.target.value)} aria-label="القناة">
-            <option value="">كل القنوات</option>
-            <option value="web">الموقع</option>
-            <option value="pos">المعرض (نقطة البيع)</option>
+          <Input className="search" placeholder={t('ابحث برقم الطلب أو الهاتف أو الاسم')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('بحث')} />
+          <Select value={filters.channel} onChange={(e) => set('channel', e.target.value)} aria-label={t('القناة')}>
+            <option value="">{t('كل القنوات')}</option>
+            <option value="web">{t('الموقع')}</option>
+            <option value="pos">{t('المعرض (نقطة البيع)')}</option>
           </Select>
-          <Select value={filters.payment_method} onChange={(e) => set('payment_method', e.target.value)} aria-label="طريقة الدفع">
-            <option value="">كل طرق الدفع</option>
+          <Select value={filters.payment_method} onChange={(e) => set('payment_method', e.target.value)} aria-label={t('طريقة الدفع')}>
+            <option value="">{t('كل طرق الدفع')}</option>
             {['knet', 'cc', 'apple-pay', 'google-pay', 'cash', 'card', 'split'].map((m) => <option key={m} value={m}>{paymentMethod[m]}</option>)}
           </Select>
-          <label className="row small">من <Input type="date" value={filters.from} onChange={(e) => set('from', e.target.value)} style={{ width: 150 }} /></label>
-          <label className="row small">إلى <Input type="date" value={filters.to} onChange={(e) => set('to', e.target.value)} style={{ width: 150 }} /></label>
+          <label className="row small">{t('من')} <Input type="date" value={filters.from} onChange={(e) => set('from', e.target.value)} style={{ width: 150 }} /></label>
+          <label className="row small">{t('إلى')} <Input type="date" value={filters.to} onChange={(e) => set('to', e.target.value)} style={{ width: 150 }} /></label>
         </div>
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th>رقم الطلب</th><th>التاريخ</th><th>العميل</th><th>القناة</th><th>الكتب</th><th>الدفع</th><th>الحالة</th><th>الإجمالي</th></tr>
+              <tr><th>{t('رقم الطلب')}</th><th>{t('التاريخ')}</th><th>{t('العميل')}</th><th>{t('القناة')}</th><th>{t('الكتب')}</th><th>{t('الدفع')}</th><th>{t('الحالة')}</th><th>{t('الإجمالي')}</th></tr>
             </thead>
             {isLoading ? <SkeletonRows cols={8} /> : (
               <tbody>
@@ -92,7 +93,7 @@ export function OrdersPage() {
                     <td className="num" style={{ fontWeight: 500 }}>{o.number}</td>
                     <td className="small">{dateTime(o.created_at)}</td>
                     <td>{o.customer_name ?? '—'}<div className="small muted num">{o.customer_phone}</div></td>
-                    <td>{o.channel === 'pos' ? <Pill tone="gray">المعرض</Pill> : <Pill tone="blue">الموقع</Pill>}</td>
+                    <td>{o.channel === 'pos' ? <Pill tone="gray">{t('المعرض')}</Pill> : <Pill tone="blue">{t('الموقع')}</Pill>}</td>
                     <td className="num">{o.item_count}</td>
                     <td>
                       <Pill tone={paymentStatus[o.payment_status].tone}>{paymentStatus[o.payment_status].label}</Pill>
@@ -106,8 +107,8 @@ export function OrdersPage() {
             )}
           </table>
           {data && data.total === 0 && (
-            <Empty title={filtered ? 'لا توجد نتائج' : 'لا توجد طلبات بعد'}>
-              {filtered ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({}); }}>مسح الفلاتر</Button> : 'ستظهر هنا طلبات الموقع ومبيعات المعارض.'}
+            <Empty title={filtered ? t('لا توجد نتائج') : t('لا توجد طلبات بعد')}>
+              {filtered ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({}); }}>{t('مسح الفلاتر')}</Button> : t('ستظهر هنا طلبات الموقع ومبيعات المعارض.')}
             </Empty>
           )}
         </div>

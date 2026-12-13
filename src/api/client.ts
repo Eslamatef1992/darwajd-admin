@@ -1,4 +1,5 @@
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+import { t } from '../i18n';
 const TOKEN_KEY = 'darwajd.token';
 
 export class ApiError extends Error {
@@ -51,7 +52,7 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
       body: opts.body ? (isForm ? (opts.body as FormData) : JSON.stringify(opts.body)) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'network_error', 'تعذر الاتصال بالخادم. تحقق من الإنترنت.');
+    throw new ApiError(0, 'network_error', t('تعذر الاتصال بالخادم. تحقق من الإنترنت.'));
   }
   if (res.status === 401 && token) onUnauthorized?.();
   if (res.status === 204) return undefined as T;
@@ -69,33 +70,33 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
 
 /** Arabic messages for the API error codes staff will actually see. */
 const errorText: Record<string, string> = {
-  invalid_credentials: 'البريد الإلكتروني أو كلمة المرور غير صحيحة',
-  account_disabled: 'هذا الحساب موقوف',
-  unauthenticated: 'انتهت الجلسة، الرجاء تسجيل الدخول مجدداً',
-  forbidden: 'ليست لديك صلاحية لهذا الإجراء',
-  validation_error: 'بعض الحقول غير صحيحة',
-  insufficient_stock: 'الكمية المتوفرة لا تكفي',
-  invalid_transition: 'لا يمكن نقل الطلب إلى هذه الحالة',
-  duplicate: 'هذه القيمة مستخدمة من قبل',
-  in_use: 'لا يمكن الحذف لأن السجل مستخدم',
-  last_admin: 'لا يمكن إزالة آخر مدير نشط',
-  session_already_open: 'لديك جلسة بيع مفتوحة بالفعل',
-  no_open_session: 'افتح جلسة بيع أولاً',
-  payment_mismatch: 'مجموع الدفعات لا يساوي الإجمالي',
-  card_reference_required: 'أدخل رقم مرجع جهاز كي نت',
-  cash_short: 'المبلغ النقدي المستلم أقل من المطلوب',
-  invalid_token: 'رابط إعادة التعيين غير صالح أو منتهي',
-  return_window_passed: 'انتهت مدة الاسترجاع لهذه الفاتورة',
-  return_too_many: 'الكمية المرتجعة أكبر من المتاح',
-  upayments_not_configured: 'مفتاح UPayments غير مضبوط على الخادم',
-  upayments_error: 'رفضت UPayments العملية',
-  invalid_amount: 'المبلغ غير صحيح',
-  coupon_used: 'تم استخدام الكوبون، قم بإيقافه بدلاً من حذفه',
-  invalid_file_type: 'الصور المسموحة: JPG أو PNG أو WebP',
+  invalid_credentials: t('البريد الإلكتروني أو كلمة المرور غير صحيحة'),
+  account_disabled: t('هذا الحساب موقوف'),
+  unauthenticated: t('انتهت الجلسة، الرجاء تسجيل الدخول مجدداً'),
+  forbidden: t('ليست لديك صلاحية لهذا الإجراء'),
+  validation_error: t('بعض الحقول غير صحيحة'),
+  insufficient_stock: t('الكمية المتوفرة لا تكفي'),
+  invalid_transition: t('لا يمكن نقل الطلب إلى هذه الحالة'),
+  duplicate: t('هذه القيمة مستخدمة من قبل'),
+  in_use: t('لا يمكن الحذف لأن السجل مستخدم'),
+  last_admin: t('لا يمكن إزالة آخر مدير نشط'),
+  session_already_open: t('لديك جلسة بيع مفتوحة بالفعل'),
+  no_open_session: t('افتح جلسة بيع أولاً'),
+  payment_mismatch: t('مجموع الدفعات لا يساوي الإجمالي'),
+  card_reference_required: t('أدخل رقم مرجع جهاز كي نت'),
+  cash_short: t('المبلغ النقدي المستلم أقل من المطلوب'),
+  invalid_token: t('رابط إعادة التعيين غير صالح أو منتهي'),
+  return_window_passed: t('انتهت مدة الاسترجاع لهذه الفاتورة'),
+  return_too_many: t('الكمية المرتجعة أكبر من المتاح'),
+  upayments_not_configured: t('مفتاح UPayments غير مضبوط على الخادم'),
+  upayments_error: t('رفضت UPayments العملية'),
+  invalid_amount: t('المبلغ غير صحيح'),
+  coupon_used: t('تم استخدام الكوبون، قم بإيقافه بدلاً من حذفه'),
+  invalid_file_type: t('الصور المسموحة: JPG أو PNG أو WebP'),
 };
 
 function translateError(code?: string, fallback?: string): string {
-  return (code && errorText[code]) || fallback || 'حدث خطأ غير متوقع';
+  return (code && errorText[code]) || fallback || t('حدث خطأ غير متوقع');
 }
 
 export interface Page<T> {

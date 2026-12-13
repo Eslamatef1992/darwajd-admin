@@ -1,5 +1,6 @@
 import type { OrderDetail } from '../api/types';
 import { dateTime, kwd, paymentMethod } from '../lib/format';
+import { t } from '../i18n';
 
 export function printReceipt() {
   document.body.classList.add('print-receipt');
@@ -15,13 +16,13 @@ export function Receipt({ sale, location, cashier, pending, returnDays = 14 }: {
   const change = cash?.cash_given ? Number(cash.cash_given) - Number(cash.amount) : 0;
   return (
     <div className="receipt print-area">
-      <h2>دار وجد</h2>
+      <h2>{t('دار وجد')}</h2>
       <div className="c">{location}</div>
       <hr />
-      <div>فاتورة: <span className="r">{sale.invoice_number ?? (pending ? 'تُرقم عند المزامنة' : '—')}</span></div>
-      <div>التاريخ: {dateTime(sale.created_at)}</div>
-      {cashier && <div>البائع: {cashier}</div>}
-      {sale.customer_phone && <div>العميل: <span className="r">{sale.customer_phone}</span></div>}
+      <div>{t('فاتورة:')} <span className="r">{sale.invoice_number ?? (pending ? t('تُرقم عند المزامنة') : '—')}</span></div>
+      <div>{t('التاريخ:')} {dateTime(sale.created_at)}</div>
+      {cashier && <div>{t('البائع:')} {cashier}</div>}
+      {sale.customer_phone && <div>{t('العميل:')} <span className="r">{sale.customer_phone}</span></div>}
       <hr />
       <table>
         <tbody>
@@ -36,17 +37,17 @@ export function Receipt({ sale, location, cashier, pending, returnDays = 14 }: {
       <hr />
       <table>
         <tbody>
-          {Number(sale.discount) > 0 && <tr><td>خصم</td><td className="r">− {kwd(sale.discount, false)}</td></tr>}
-          <tr className="big"><td>الإجمالي</td><td className="r">{kwd(sale.total)}</td></tr>
+          {Number(sale.discount) > 0 && <tr><td>{t('خصم')}</td><td className="r">− {kwd(sale.discount, false)}</td></tr>}
+          <tr className="big"><td>{t('الإجمالي')}</td><td className="r">{kwd(sale.total)}</td></tr>
           {sale.payments.map((p) => (
-            <tr key={p.id}><td>{p.provider === 'cash' ? 'نقداً' : `${paymentMethod.card}${p.reference ? ` (${p.reference})` : ''}`}</td><td className="r">{kwd(p.amount, false)}</td></tr>
+            <tr key={p.id}><td>{p.provider === 'cash' ? t('نقداً') : `${paymentMethod.card}${p.reference ? ` (${p.reference})` : ''}`}</td><td className="r">{kwd(p.amount, false)}</td></tr>
           ))}
-          {cash?.cash_given && <tr><td>المستلم</td><td className="r">{kwd(cash.cash_given, false)}</td></tr>}
-          {change > 0 && <tr className="big"><td>الباقي</td><td className="r">{kwd(change, false)}</td></tr>}
+          {cash?.cash_given && <tr><td>{t('المستلم')}</td><td className="r">{kwd(cash.cash_given, false)}</td></tr>}
+          {change > 0 && <tr className="big"><td>{t('الباقي')}</td><td className="r">{kwd(change, false)}</td></tr>}
         </tbody>
       </table>
       <hr />
-      <div className="c">شكراً لزيارتكم. {returnDays > 0 ? `الاسترجاع خلال ${returnDays} يوماً مع الفاتورة.` : ''}</div>
+      <div className="c">{t('شكراً لزيارتكم.')} {returnDays > 0 ? t('الاسترجاع خلال {0} يوماً مع الفاتورة.', returnDays) : ''}</div>
       <div className="c">darwajd.com</div>
     </div>
   );
