@@ -9,9 +9,12 @@ function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-page">
       <div className="auth-art">
-        <img src="/favicon.svg" width="64" height="64" alt="" />
-        <div className="big">{t('دار وجد')}</div>
-        <p>{t('إدارة الكتب والطلبات والمعارض من مكان واحد.')}</p>
+        <img className="auth-logo" src="/logo-wajd.png" width="82" height="113" alt={t('دار وجد')} />
+        <div className="auth-copy">
+          <span className="eyebrow">{t('لوحة التحكم')}</span>
+          <div className="big">{t('دار وجد للنشر والتوزيع')}</div>
+          <p>{t('إدارة الكتب والطلبات والمعارض من مكان واحد.')}</p>
+        </div>
       </div>
       <div className="auth-form">{children}</div>
     </div>
