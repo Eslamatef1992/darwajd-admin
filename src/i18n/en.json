@@ -650,5 +650,13 @@
   "النقد الموجود فعلياً في الصندوق ({0})": "Cash actually in the drawer ({0})",
   "بطاقة (جهاز الدفع)": "Card (payment terminal)",
   "ادفع المبلغ على جهاز الدفع أولاً، ثم أدخل رقم المرجع من إيصال الجهاز.": "Charge the amount on the payment terminal first, then enter the reference number from the terminal's slip.",
-  "رقم مرجع جهاز الدفع": "Payment terminal reference"
+  "رقم مرجع جهاز الدفع": "Payment terminal reference",
+  "مناطق ورسوم التوصيل في الكويت": "Kuwait delivery areas and fees",
+  "رسوم المنطقة تُستخدم أولاً، ثم رسوم المحافظة، ثم رسوم التوصيل العامة ({0}). اترك الحقل فارغاً ليأخذ الرسوم الأعم.": "An area's own fee is used first, then its governorate's fee, then the general delivery fee ({0}). Leave a field empty to use the wider fee.",
+  "{0} منطقة": "{0} areas",
+  " · {0} برسوم خاصة": " · {0} with their own fee",
+  "رسوم التوصيل لمحافظة {0} (د.ك)": "{0} governorate delivery fee (KWD)",
+  "رسوم توصيل {0}": "{0} delivery fee",
+  "مناطق إضافية غير موجودة في القائمة": "Extra areas not in the list",
+  "اكتبها مفصولة بفاصلة، ثم احفظ لتظهر هنا وفي الموقع.": "Separate them with commas, then save to show them here and on the website."
 }

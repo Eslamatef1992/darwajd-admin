@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api/client';
 import type { Settings } from '../api/types';
 import { Button, Card, Field, Input, PageHeader, Pill, Textarea, useToast } from '../components/ui';
-import { t } from '../i18n';
+import { isEn, t } from '../i18n';
+import { kwd } from '../lib/format';
+import { areaEn, governorateEn, kuwaitGovernorates } from '../lib/kuwait';
 
 interface TapStatus { configured: boolean; mode: 'test' | 'live'; test_key: string | null; live_key: string | null }
 
@@ -13,6 +15,9 @@ interface Integrations {
 }
 
 const currencies: [string, string][] = [['SAR', 'ريال سعودي'], ['AED', 'درهم إماراتي'], ['QAR', 'ريال قطري'], ['BHD', 'دينار بحريني'], ['OMR', 'ريال عُماني']];
+
+/** Drops empty fee fields so those areas fall back to the wider fee. */
+const compact = (m?: Record<string, string>) => Object.fromEntries(Object.entries(m ?? {}).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v !== ''));
 
 export function SettingsPage() {
   const qc = useQueryClient();
@@ -30,7 +35,7 @@ export function SettingsPage() {
   }, [data]);
 
   const save = useMutation({
-    mutationFn: () => api<Settings>('/admin/settings', { method: 'PUT', body: { ...f, governorates: f!.governorates.map((g) => ({ name: g.name, areas: (areas[g.name] ?? '').split(/[،,\n]/).map((s) => s.trim()).filter(Boolean) })) } }),
+    mutationFn: () => api<Settings>('/admin/settings', { method: 'PUT', body: { ...f, governorate_fees: compact(f!.governorate_fees), area_fees: compact(f!.area_fees), governorates: f!.governorates.map((g) => ({ name: g.name, areas: (areas[g.name] ?? '').split(/[،,\n]/).map((s) => s.trim()).filter(Boolean) })) } }),
     onSuccess: (s) => { qc.setQueryData(['settings'], s); toast(t('تم حفظ الإعدادات')); },
     onError: (e: ApiError) => toast(e.message, 'error'),
   });
@@ -88,14 +93,42 @@ export function SettingsPage() {
             </div>
           </Card>
         </div>
-        <Card title={t('مناطق التوصيل في الكويت')} pad>
+        <Card title={t('مناطق ورسوم التوصيل في الكويت')} pad>
           <div className="stack">
-            <span className="small muted">{t('اكتب مناطق كل محافظة مفصولة بفاصلة.')}</span>
-            {f.governorates.map((g) => (
-              <Field key={g.name} label={g.name}>
-                <Textarea rows={2} value={areas[g.name] ?? ''} onChange={(e) => setAreas({ ...areas, [g.name]: e.target.value })} style={{ minHeight: 56 }} />
-              </Field>
-            ))}
+            <span className="small muted">{t('رسوم المنطقة تُستخدم أولاً، ثم رسوم المحافظة، ثم رسوم التوصيل العامة ({0}). اترك الحقل فارغاً ليأخذ الرسوم الأعم.', kwd(f.delivery_fee))}</span>
+            {f.governorates.map((g) => {
+              const builtIn = kuwaitGovernorates.find((k) => k.ar === g.name)?.areas.map(([ar]) => ar) ?? [];
+              const extra = (areas[g.name] ?? '').split(/[،,\n]/).map((s) => s.trim()).filter(Boolean);
+              const all = [...new Set([...builtIn, ...extra])];
+              const govFee = f.governorate_fees?.[g.name] ?? '';
+              const setFees = (k: 'governorate_fees' | 'area_fees', name: string, v: string) => setF({ ...f, [k]: { ...(f[k] ?? {}), [name]: v } });
+              const custom = all.filter((a) => (f.area_fees?.[a] ?? '') !== '').length;
+              return (
+                <details key={g.name} className="fee-group">
+                  <summary>
+                    <strong>{isEn ? governorateEn(g.name) : g.name}</strong>
+                    <span className="small muted">{t('{0} منطقة', all.length)}{custom > 0 && t(' · {0} برسوم خاصة', custom)}</span>
+                    <span className="num small">{kwd(govFee !== '' ? govFee : f.delivery_fee)}</span>
+                  </summary>
+                  <div className="stack" style={{ paddingTop: 12 }}>
+                    <Field label={t('رسوم التوصيل لمحافظة {0} (د.ك)', isEn ? governorateEn(g.name) : g.name)}>
+                      <Input ltr inputMode="decimal" value={govFee} placeholder={f.delivery_fee} onChange={(e) => setFees('governorate_fees', g.name, e.target.value)} />
+                    </Field>
+                    <div className="fee-grid">
+                      {all.map((a) => (
+                        <label key={a} className="fee-row">
+                          <span>{isEn ? areaEn(a) : a}</span>
+                          <Input ltr inputMode="decimal" value={f.area_fees?.[a] ?? ''} placeholder={govFee !== '' ? govFee : f.delivery_fee} onChange={(e) => setFees('area_fees', a, e.target.value)} aria-label={t('رسوم توصيل {0}', a)} />
+                        </label>
+                      ))}
+                    </div>
+                    <Field label={t('مناطق إضافية غير موجودة في القائمة')} hint={t('اكتبها مفصولة بفاصلة، ثم احفظ لتظهر هنا وفي الموقع.')}>
+                      <Textarea rows={2} value={areas[g.name] ?? ''} onChange={(e) => setAreas({ ...areas, [g.name]: e.target.value })} style={{ minHeight: 56 }} />
+                    </Field>
+                  </div>
+                </details>
+              );
+            })}
           </div>
         </Card>
       </div>

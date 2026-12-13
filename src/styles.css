@@ -296,3 +296,16 @@ table.table { width: 100%; border-collapse: collapse; }
 .country-prices td:first-child { padding-top: 18px; white-space: nowrap; font-weight: 500; }
 .country-prices .input { min-width: 0; }
 .field-error { color: var(--red); margin-top: 4px; }
+
+/* Settings: delivery fees per governorate and area */
+.fee-group { border: 1px solid var(--paper-200); border-radius: 10px; padding: 10px 14px; }
+.fee-group > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.fee-group > summary::-webkit-details-marker { display: none; }
+.fee-group > summary::before { content: '▸'; color: var(--ink-400, #888); transition: transform .15s; }
+[dir='rtl'] .fee-group > summary::before { content: '◂'; }
+.fee-group[open] > summary::before { transform: rotate(-90deg); }
+[dir='rtl'] .fee-group[open] > summary::before { transform: rotate(90deg); }
+.fee-group > summary .num { margin-inline-start: auto; }
+.fee-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
+.fee-row { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 8px; font-size: 14px; }
+.fee-row .input { height: 36px; }
