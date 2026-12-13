@@ -1,0 +1,54 @@
+.pos { height: 100vh; display: grid; grid-template-rows: 60px auto 1fr; background: var(--paper-50); overflow: hidden; }
+.pos-bar { display: flex; align-items: center; gap: var(--s-md); padding: 0 var(--s-lg); background: var(--blue-950); color: var(--paper-0); }
+.pos-bar .brand-name { font-size: 24px; }
+.pos-bar .btn-outline { background: transparent; color: var(--paper-0); border-color: rgba(255,255,255,0.25); }
+.pos-banner { display: flex; align-items: center; gap: var(--s-sm); padding: 8px var(--s-lg); font-size: 13px; }
+.pos-body { display: grid; grid-template-columns: 1fr 380px; min-height: 0; }
+.pos-catalogue { display: flex; flex-direction: column; min-height: 0; padding: var(--s-md); gap: var(--s-sm); }
+.pos-search { height: 52px; font-size: 16px; }
+.shelf-tabs { display: flex; gap: var(--s-xs); overflow-x: auto; padding-bottom: 2px; }
+.shelf-tab { height: 40px; padding: 0 var(--s-md); border-radius: var(--r-full); border: 1px solid var(--paper-200); background: var(--paper-0); cursor: pointer; white-space: nowrap; }
+.shelf-tab.active { background: var(--blue-600); color: var(--paper-0); border-color: var(--blue-600); }
+.book-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-sm); align-content: start; padding: 2px; }
+.book-tile { background: var(--paper-0); border: 1px solid var(--paper-200); border-radius: var(--r-md); padding: var(--s-sm); display: flex; flex-direction: column; gap: 6px; cursor: pointer; text-align: start; min-height: 220px; transition: border-color 0.1s, transform 0.05s; }
+.book-tile:hover { border-color: var(--blue-500); }
+.book-tile:active { transform: scale(0.98); }
+.book-tile.out { opacity: 0.55; }
+.book-tile .cover { width: 100%; height: 120px; font-size: 40px; }
+.book-tile .t { font-weight: 500; line-height: 20px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pos-cart { background: var(--paper-0); border-inline-start: 1px solid var(--paper-200); display: flex; flex-direction: column; min-height: 0; }
+.pos-cart-items { flex: 1; overflow-y: auto; padding: 0 var(--s-md); }
+.cart-line { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s-sm); padding: var(--s-sm) 0; border-bottom: 1px solid var(--paper-100); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--paper-200); border-radius: var(--r-sm); }
+.stepper button { width: 40px; height: 40px; border: 0; background: none; font-size: 18px; cursor: pointer; }
+.stepper span { min-width: 32px; text-align: center; }
+.pos-cart-footer { border-top: 1px solid var(--paper-200); padding: var(--s-md); display: flex; flex-direction: column; gap: var(--s-sm); }
+.pay-btn { height: 64px; font-size: 20px; }
+.quick-cash { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-xs); }
+.quick-cash .btn { height: 52px; font-size: 16px; }
+.change-box { background: var(--green-bg); color: var(--green-dark); border-radius: var(--r-md); padding: var(--s-md); display: flex; align-items: center; font-size: 18px; }
+.change-box strong { font-size: 30px; margin-inline-start: auto; }
+.pos-center { display: grid; place-items: center; padding: var(--s-xl); overflow-y: auto; }
+.pos-panel { width: min(560px, 100%); }
+
+/* 80 mm thermal receipt */
+.receipt { width: 302px; margin: 0 auto; background: #fff; color: #000; padding: 12px; font-size: 12px; line-height: 18px; font-family: Tahoma, Arial, sans-serif; }
+.receipt h2 { font-family: var(--font-display); font-size: 26px; text-align: center; margin: 0; }
+.receipt .c { text-align: center; }
+.receipt hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+.receipt table { width: 100%; border-collapse: collapse; }
+.receipt td { padding: 2px 0; vertical-align: top; }
+.receipt .r { text-align: left; white-space: nowrap; direction: ltr; }
+.receipt .big { font-size: 15px; font-weight: 700; }
+
+@media (max-width: 1000px) { .pos-body { grid-template-columns: 1fr 320px; } .book-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+
+@media print {
+  body.print-receipt * { visibility: hidden; }
+  body.print-receipt .print-area, body.print-receipt .print-area * { visibility: visible; }
+  body.print-receipt .print-area { position: absolute; inset: 0 auto auto 0; }
+}
+@page receipt { size: 80mm auto; margin: 0; }
+@media print {
+  body.print-receipt .print-area { page: receipt; }
+}
