@@ -5,7 +5,7 @@ import { api, ApiError } from '../api/client';
 import type { OrderDetail, OrderStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { BookCover, Button, Card, ConfirmModal, Field, Input, Modal, PageHeader, Pill, Textarea, useToast } from '../components/ui';
-import { dateTime, fromFils, kwd, orderStatus, paymentMethod, paymentStatus, providerLabel, toFils } from '../lib/format';
+import { dateTime, fromFils, kwd, money, orderStatus, paymentMethod, paymentStatus, providerLabel, toFils } from '../lib/format';
 import { t } from '../i18n';
 
 /** Next step buttons for web orders (mirrors the API's allowed transitions). */
@@ -93,19 +93,19 @@ export function OrderDetailPage() {
                       {i.book_id ? <Link to={`/books/${i.book_id}`}>{i.title}</Link> : i.title}
                       {i.returned_quantity > 0 && <div className="small" style={{ color: 'var(--red)' }}>{t('مرتجع:')} <span className="num">{i.returned_quantity}</span></div>}
                     </td>
-                    <td className="num">{kwd(i.unit_price)}{Number(i.line_discount) > 0 && <div className="small muted">{t('خصم')} {kwd(i.line_discount)}</div>}</td>
+                    <td className="num">{money(i.unit_price, o.currency)}{Number(i.line_discount) > 0 && <div className="small muted">{t('خصم')} {money(i.line_discount, o.currency)}</div>}</td>
                     <td className="num">× {i.quantity}</td>
-                    <td className="num">{kwd(i.line_total)}</td>
+                    <td className="num">{money(i.line_total, o.currency)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <div className="card-pad totals" style={{ maxWidth: 360, marginInlineStart: 'auto' }}>
-              <div className="line"><span>{t('المجموع')}</span><span className="num">{kwd(o.subtotal)}</span></div>
-              {Number(o.discount) > 0 && <div className="line"><span>{t('الخصم')} {o.coupon_code && <span className="num">({o.coupon_code})</span>}</span><span className="num">− {kwd(o.discount)}</span></div>}
-              {o.channel === 'web' && <div className="line"><span>{t('التوصيل')}</span><span className="num">{Number(o.delivery_fee) ? kwd(o.delivery_fee) : t('مجاني')}</span></div>}
-              <div className="line grand"><span>{t('الإجمالي')}</span><span className="num">{kwd(o.total)}</span></div>
-              {Number(o.refunded_total) > 0 && <div className="line" style={{ color: 'var(--red)' }}><span>{t('تم استرجاع')}</span><span className="num">− {kwd(o.refunded_total)}</span></div>}
+              <div className="line"><span>{t('المجموع')}</span><span className="num">{money(o.subtotal, o.currency)}</span></div>
+              {Number(o.discount) > 0 && <div className="line"><span>{t('الخصم')} {o.coupon_code && <span className="num">({o.coupon_code})</span>}</span><span className="num">− {money(o.discount, o.currency)}</span></div>}
+              {o.channel === 'web' && <div className="line"><span>{t('التوصيل')}</span><span className="num">{Number(o.delivery_fee) ? money(o.delivery_fee, o.currency) : t('مجاني')}</span></div>}
+              <div className="line grand"><span>{t('الإجمالي')}</span><span className="num">{money(o.total, o.currency)}</span></div>
+              {Number(o.refunded_total) > 0 && <div className="line" style={{ color: 'var(--red)' }}><span>{t('تم استرجاع')}</span><span className="num">− {money(o.refunded_total, o.currency)}</span></div>}
             </div>
           </Card>
 
@@ -117,9 +117,9 @@ export function OrderDetailPage() {
                 {o.payments.map((p) => (
                   <tr key={p.id}>
                     <td>{providerLabel[p.provider]}{p.method && (p.provider === 'tap' || p.provider === 'upayments') ? ` · ${paymentMethod[p.method] ?? p.method}` : ''}</td>
-                    <td className="num small">{p.track_id ?? p.reference ?? '—'}{p.cash_given && <div className="muted">{t('استلم')} {kwd(p.cash_given)}</div>}</td>
+                    <td className="num small">{p.track_id ?? p.reference ?? '—'}{p.cash_given && <div className="muted">{t('استلم')} {money(p.cash_given, o.currency)}</div>}</td>
                     <td><Pill tone={p.status === 'captured' ? 'green' : p.status === 'failed' ? 'red' : p.status === 'refunded' ? 'gray' : 'amber'}>{({ captured: t('ناجح'), failed: t('فشل'), refunded: t('مسترجع'), pending: t('معلق') } as Record<string, string>)[p.status]}</Pill></td>
-                    <td className="num">{kwd(p.amount)}</td>
+                    <td className="num">{money(p.amount, o.currency)}</td>
                     <td className="small">{dateTime(p.created_at)}</td>
                   </tr>
                 ))}
@@ -128,7 +128,7 @@ export function OrderDetailPage() {
                     <td>{t('استرجاع ·')} {providerLabel[r.method] ?? r.method}</td>
                     <td className="small">{r.reason ?? '—'}</td>
                     <td><Pill tone="gray">{t('مسترجع')}</Pill></td>
-                    <td className="num" style={{ color: 'var(--red)' }}>− {kwd(r.amount)}</td>
+                    <td className="num" style={{ color: 'var(--red)' }}>− {money(r.amount, o.currency)}</td>
                     <td className="small">{dateTime(r.created_at)}</td>
                   </tr>
                 ))}

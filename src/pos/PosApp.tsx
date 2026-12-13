@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { api, ApiError, type Page } from '../api/client';
 import type { Book, Category, OrderDetail, OrderRow, PosSession, Settings } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { BookCover, Button, Empty, Field, Input, Modal, Pill, Textarea, LangToggle, useToast } from '../components/ui';
-import { effectivePrice, fromFils, kwd, orderStatus, timeOnly, toFils } from '../lib/format';
+import { BookCover, Button, Empty, Field, Input, Modal, Pill, Select, Textarea, LangToggle, useToast } from '../components/ui';
+import { countryUnitFils, currencyUnit, fromFils, gccCodes, gccCountries, money, orderStatus, timeOnly, toFils, zeroFor, type GccCountry } from '../lib/format';
 import { enqueue, fetchCatalogue, getQueue, isNetworkError, loadCatalogue, newClientId, saveCatalogue, syncQueue, type QueuedSale, type SalePayload } from './offline';
 import { PaymentModal } from './PaymentModal';
 import { printReceipt, Receipt } from './Receipt';
@@ -46,6 +46,12 @@ function useConnection() {
   return { online, setOnline, queue, justSynced, sync };
 }
 
+/* ---------- Session currency ---------- */
+
+/** The open session's country, currency and rate. Every amount in the POS is in this currency. */
+const pos = { country: 'KW' as string, currency: 'KWD', rate: 1 };
+const fmt = (v: string | number | null | undefined, withUnit = true) => money(v, pos.currency, withUnit);
+
 /* ---------- App ---------- */
 
 export function PosApp() {
@@ -55,13 +61,14 @@ export function PosApp() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/admin/settings') });
   const [closing, setClosing] = useState(false);
   const s = session.data?.session ?? null;
+  pos.country = s?.country ?? 'KW'; pos.currency = s?.currency ?? 'KWD'; pos.rate = Number(s?.fx_rate ?? 1) || 1;
 
   return (
     <div className="pos">
       <header className="pos-bar">
         <img src="/favicon.svg" width="32" height="32" alt="" />
         <span className="brand-name" style={{ fontFamily: 'var(--font-display)', color: 'var(--cream-200)' }}>{t('دار وجد')}</span>
-        {s && <span className="small" style={{ color: 'var(--paper-200)' }}>{s.location} {t('· فُتحت')} {timeOnly(s.opened_at)}</span>}
+        {s && <span className="small" style={{ color: 'var(--paper-200)' }}>{s.location} · {gccCountries[(s.country ?? 'KW') as GccCountry]?.name} ({s.currency ?? 'KWD'}) {t('· فُتحت')} {timeOnly(s.opened_at)}</span>}
         <span className="spacer" />
         <span className="small" style={{ color: 'var(--paper-200)' }}>{user?.name}</span>
         {user?.role !== 'sales' && <Link to="/" className="btn btn-outline btn-sm">{t('لوحة التحكم')}</Link>}
@@ -106,11 +113,16 @@ function ConnectionBanner({ online, queue, justSynced, onRetry }: { online: bool
 
 function OpenSession() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const locked = user?.role === 'sales' && user.pos_country ? (user.pos_country as GccCountry) : null;
   const [location, setLocation] = useState(localStorage.getItem('darwajd.pos.location') ?? '');
+  const [country, setCountry] = useState<GccCountry>(locked ?? (user?.pos_country as GccCountry) ?? (localStorage.getItem('darwajd.pos.country') as GccCountry) ?? 'KW');
   const [float, setFloat] = useState('');
+  const c = locked ?? (gccCodes.includes(country) ? country : 'KW');
+  const cur = gccCountries[c].currency;
   const m = useMutation({
-    mutationFn: () => api<PosSession>('/admin/pos/sessions', { body: { location, opening_float: float || '0' } }),
-    onSuccess: () => { localStorage.setItem('darwajd.pos.location', location); qc.invalidateQueries({ queryKey: ['pos', 'session'] }); },
+    mutationFn: () => api<PosSession>('/admin/pos/sessions', { body: { location, country: c, opening_float: float || '0' } }),
+    onSuccess: () => { localStorage.setItem('darwajd.pos.location', location); localStorage.setItem('darwajd.pos.country', c); qc.invalidateQueries({ queryKey: ['pos', 'session'] }); },
     onError: (e: ApiError) => { if (e.code === 'session_already_open') qc.invalidateQueries({ queryKey: ['pos', 'session'] }); },
   });
   return (
@@ -118,9 +130,14 @@ function OpenSession() {
       <form className="card card-pad pos-panel stack" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
         <h1>{t('فتح جلسة بيع')}</h1>
         <p className="muted" style={{ margin: 0 }}>{t('اختر المعرض وأدخل النقد الموجود في الصندوق قبل البدء.')}</p>
-        {m.error && <div className="banner red">{(m.error as ApiError).message}</div>}
+        {m.error && <div className="banner red">{(m.error as ApiError).code === 'missing_rate' ? t('لم يُحدَّد سعر صرف {0} في الإعدادات. اطلب من المدير إضافته.', cur) : (m.error as ApiError).message}</div>}
         <Field label={t('المعرض أو الموقع')}><Input className="pos-search" value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t('مثال: معرض الكويت الدولي للكتاب')} autoFocus /></Field>
-        <Field label={t('النقد الافتتاحي في الصندوق (د.ك)')}><Input ltr className="pos-search" inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value)} placeholder="0.000" /></Field>
+        <Field label={t('دولة البيع')} hint={locked ? t('حدّد المدير دولة البيع لحسابك.') : t('تظهر أسعار هذه الدولة ويكون البيع والصندوق بعملتها.')}>
+          <Select className="pos-search" value={c} disabled={!!locked} onChange={(e) => setCountry(e.target.value as GccCountry)}>
+            {gccCodes.map((code) => <option key={code} value={code}>{gccCountries[code].name} ({gccCountries[code].currency})</option>)}
+          </Select>
+        </Field>
+        <Field label={t('النقد الافتتاحي في الصندوق ({0})', currencyUnit(cur))}><Input ltr className="pos-search" inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value)} placeholder={zeroFor(cur)} /></Field>
         <Button type="submit" size="lg" loading={m.isPending} disabled={!location.trim()}>{t('فتح الجلسة وبدء البيع')}</Button>
       </form>
     </div>
@@ -130,7 +147,7 @@ function OpenSession() {
 /* ---------- Sell ---------- */
 
 interface CartLine { book: Book; quantity: number; discountFils: number }
-const unitFils = (b: Book) => toFils(effectivePrice(b));
+const unitFils = (b: Book) => countryUnitFils(b, pos.country, pos.rate);
 
 function SellScreen({ session, settings, onOffline }: { session: PosSession; settings?: Settings; onOffline: () => void }) {
   const qc = useQueryClient();
@@ -252,7 +269,7 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
                 <span className="t">{b.title_ar}</span>
                 <span className="small muted">{b.author_name ?? ''}</span>
                 <span className="row" style={{ marginTop: 'auto' }}>
-                  <strong className="num">{kwd(effectivePrice(b), false)}</strong>
+                  <strong className="num">{fmt(fromFils(unitFils(b)), false)}</strong>
                   <span className="spacer" />
                   {left <= 0 ? <Pill tone="red">{t('نفد')}</Pill> : <span className="small muted num">{left}</span>}
                 </span>
@@ -285,22 +302,22 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
             </div>
           )}
           <div className="totals">
-            <div className="line"><span>{t('المجموع')}</span><span className="num">{kwd(fromFils(subtotal))}</span></div>
-            {discountFils > 0 && <div className="line"><span>{t('خصم')}</span><span className="num">− {kwd(fromFils(discountFils))}</span></div>}
+            <div className="line"><span>{t('المجموع')}</span><span className="num">{fmt(fromFils(subtotal))}</span></div>
+            {discountFils > 0 && <div className="line"><span>{t('خصم')}</span><span className="num">− {fmt(fromFils(discountFils))}</span></div>}
           </div>
           <Button className="pay-btn" disabled={cart.length === 0 || total < 0} onClick={() => setPaying(true)}>
-            {t('الدفع ·')} <span className="num">{kwd(fromFils(total))}</span>
+            {t('الدفع ·')} <span className="num">{fmt(fromFils(total))}</span>
           </Button>
         </div>
       </aside>
 
-      {paying && <PaymentModal totalFils={total} busy={busy} onClose={() => setPaying(false)} onPay={pay} />}
+      {paying && <PaymentModal currency={pos.currency} totalFils={total} busy={busy} onClose={() => setPaying(false)} onPay={pay} />}
       {receipt && (
         <Modal title={receipt.pending ? t('تم البيع (بانتظار المزامنة)') : t('تم البيع · {0}', receipt.sale.number)} onClose={() => setReceipt(null)} footer={<>
           <Button size="lg" onClick={printReceipt}>{t('طباعة الإيصال')}</Button>
           <Button size="lg" variant="outline" onClick={() => { setReceipt(null); searchRef.current?.focus(); }} style={{ flex: 1 }}>{t('بيع جديد')}</Button>
         </>}>
-          {receipt.sale.change_due && Number(receipt.sale.change_due) > 0 && <div className="change-box">{t('الباقي للعميل')} <strong className="num">{kwd(receipt.sale.change_due)}</strong></div>}
+          {receipt.sale.change_due && Number(receipt.sale.change_due) > 0 && <div className="change-box">{t('الباقي للعميل')} <strong className="num">{fmt(receipt.sale.change_due)}</strong></div>}
           {receipt.pending && <div className="banner amber">{t('لا يوجد اتصال. حُفظت العملية على هذا الجهاز وستُرسل تلقائياً.')}</div>}
           <div style={{ background: 'var(--paper-100)', padding: 12, borderRadius: 8, maxHeight: 360, overflow: 'auto' }}>
             <Receipt sale={receipt.sale} pending={receipt.pending} location={session.location} cashier={user?.name} returnDays={settings?.pos_return_days} />
@@ -319,11 +336,11 @@ function CartRow({ line, onQty, onDiscount }: { line: CartLine; onQty: (q: numbe
     <div className="cart-line">
       <div>
         <div style={{ fontWeight: 500 }}>{line.book.title_ar}</div>
-        <div className="small muted num">{kwd(effectivePrice(line.book))}</div>
+        <div className="small muted num">{fmt(fromFils(unitFils(line.book)))}</div>
       </div>
       <div className="num" style={{ textAlign: 'end' }}>
-        {kwd(fromFils(gross - line.discountFils), false)}
-        {line.discountFils > 0 && <div className="small muted" style={{ textDecoration: 'line-through' }}>{kwd(fromFils(gross), false)}</div>}
+        {fmt(fromFils(gross - line.discountFils), false)}
+        {line.discountFils > 0 && <div className="small muted" style={{ textDecoration: 'line-through' }}>{fmt(fromFils(gross), false)}</div>}
       </div>
       <div className="row">
         <div className="stepper">
@@ -335,7 +352,7 @@ function CartRow({ line, onQty, onDiscount }: { line: CartLine; onQty: (q: numbe
       </div>
       <Button variant="ghost" size="sm" style={{ color: 'var(--red)' }} onClick={() => onQty(0)}>{t('حذف')}</Button>
       {showDiscount && (
-        <Input ltr inputMode="decimal" placeholder={t('خصم على السطر (د.ك)')} defaultValue={line.discountFils ? fromFils(line.discountFils) : ''}
+        <Input ltr inputMode="decimal" placeholder={t('خصم على السطر ({0})', currencyUnit(pos.currency))} defaultValue={line.discountFils ? fromFils(line.discountFils) : ''}
           onChange={(e) => onDiscount(Math.min(toFils(e.target.value), gross))} style={{ gridColumn: '1 / -1' }} aria-label={t('خصم على السطر')} />
       )}
     </div>
@@ -349,7 +366,7 @@ function localSale(p: SalePayload, cart: CartLine[]): OrderDetail {
   const cash = p.payments.find((x) => x.method === 'cash');
   return {
     id: 0, number: '', invoice_number: null, channel: 'pos', status: 'paid', payment_status: 'paid', payment_method: p.payments.length > 1 ? 'split' : p.payments[0].method,
-    total: fromFils(subtotal - toFils(p.discount)), subtotal: fromFils(subtotal), discount: p.discount ?? '0', delivery_fee: '0', refunded_total: '0',
+    currency: pos.currency, total: fromFils(subtotal - toFils(p.discount)), subtotal: fromFils(subtotal), discount: p.discount ?? '0', delivery_fee: '0', refunded_total: '0',
     customer_name: null, customer_phone: p.customer?.phone ?? null, customer_email: null, customer_id: null, shipping_address: null, coupon_code: null, notes: null,
     pos_session_id: null, stock_conflict: 0, created_at: new Date().toISOString(), items,
     payments: p.payments.map((x, i) => ({ id: i + 1, provider: x.method === 'cash' ? 'cash' : 'card_terminal', method: x.method, amount: x.amount, cash_given: x.cash_given ?? null, status: 'captured', track_id: null, payment_id: null, reference: x.reference ?? null, created_at: new Date().toISOString() })),
@@ -383,7 +400,7 @@ function SalesHistory({ session, settings, onClose }: { session: PosSession; set
               <td className="num">{o.number}</td>
               <td className="num">{o.item_count}</td>
               <td>{o.payment_method === 'cash' ? t('نقداً') : o.payment_method === 'card' ? t('بطاقة') : t('مختلط')}</td>
-              <td className="num">{kwd(o.total)}</td>
+              <td className="num">{fmt(o.total)}</td>
               <td>{o.status === 'paid' ? (Number(o.refunded_total) > 0 ? <Pill tone="amber">{t('مرتجع جزئي')}</Pill> : <Pill tone="green">{t('مدفوع')}</Pill>) : <Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill>}</td>
             </tr>
           ))}
@@ -518,12 +535,12 @@ function CloseSession({ session, queueCount, onCancel, onClosed }: { session: Po
         <h1>{t('إغلاق الجلسة')}</h1>
         {queueCount > 0 && <div className="banner red">{t('توجد')} <span className="num">{queueCount}</span> {t('عملية بيع لم تُزامن بعد. انتظر عودة الاتصال قبل الإغلاق حتى يكون النقد المتوقع صحيحاً.')}</div>}
         <SummaryTable s={s} />
-        <Field label={t('النقد الموجود فعلياً في الصندوق (د.ك)')}>
-          <Input ltr className="pos-search" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus placeholder="0.000" />
+        <Field label={t('النقد الموجود فعلياً في الصندوق ({0})', currencyUnit(pos.currency))}>
+          <Input ltr className="pos-search" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus placeholder={zeroFor(pos.currency)} />
         </Field>
         {counted && (
           <div className={`banner ${diff === 0 ? 'green' : Math.abs(diff) > threshold ? 'red' : 'amber'}`}>
-            {diff === 0 ? t('الصندوق مطابق تماماً.') : <>{t('الفرق')} <strong className="num">{kwd(fromFils(diff))}</strong> {diff < 0 ? t('(عجز)') : t('(زيادة)')}{Math.abs(diff) > threshold && t(' · أكبر من الحد المسموح، اكتب سبباً في الملاحظات')}</>}
+            {diff === 0 ? t('الصندوق مطابق تماماً.') : <>{t('الفرق')} <strong className="num">{fmt(fromFils(diff))}</strong> {diff < 0 ? t('(عجز)') : t('(زيادة)')}{Math.abs(diff) > threshold && t(' · أكبر من الحد المسموح، اكتب سبباً في الملاحظات')}</>}
           </div>
         )}
         <Field label={t('ملاحظات')}><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
@@ -538,16 +555,17 @@ function CloseSession({ session, queueCount, onCancel, onClosed }: { session: Po
 }
 
 function SummaryTable({ s }: { s: PosSession }) {
+  const fmt = (v: string | null | undefined) => money(v, s.currency);
   const rows: [string, string | number | null | undefined, boolean?][] = [
     [t('عدد المبيعات'), s.sale_count],
-    [t('إجمالي المبيعات'), s.sales_total && kwd(s.sales_total)],
-    [t('النقد الافتتاحي'), kwd(s.opening_float)],
-    [t('مبيعات نقدية'), s.cash_sales && kwd(s.cash_sales)],
-    [t('مرتجعات نقدية'), s.cash_refunds && Number(s.cash_refunds) ? `− ${kwd(s.cash_refunds)}` : null],
-    [t('النقد المتوقع'), s.expected_cash && kwd(s.expected_cash), true],
-    [t('النقد الفعلي'), s.counted_cash && kwd(s.counted_cash), true],
-    [t('الفرق'), s.difference && kwd(s.difference), true],
-    [t('مبيعات البطاقة (كي نت)'), s.card_sales && kwd(s.card_sales)],
+    [t('إجمالي المبيعات'), s.sales_total && fmt(s.sales_total)],
+    [t('النقد الافتتاحي'), fmt(s.opening_float)],
+    [t('مبيعات نقدية'), s.cash_sales && fmt(s.cash_sales)],
+    [t('مرتجعات نقدية'), s.cash_refunds && Number(s.cash_refunds) ? `− ${fmt(s.cash_refunds)}` : null],
+    [t('النقد المتوقع'), s.expected_cash && fmt(s.expected_cash), true],
+    [t('النقد الفعلي'), s.counted_cash && fmt(s.counted_cash), true],
+    [t('الفرق'), s.difference && fmt(s.difference), true],
+    [t('مبيعات البطاقة (كي نت)'), s.card_sales && fmt(s.card_sales)],
   ];
   return (
     <table className="table">

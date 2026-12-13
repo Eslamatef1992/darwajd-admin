@@ -1,5 +1,5 @@
 export type Role = 'admin' | 'editor' | 'sales';
-export interface User { id: number; name: string; email: string; role: Role }
+export interface User { id: number; name: string; email: string; role: Role; pos_country?: string | null }
 
 export type OrderStatus = 'pending_payment' | 'payment_failed' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'partially_refunded';
@@ -7,7 +7,7 @@ export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'partia
 export interface OrderRow {
   id: number; number: string; channel: 'web' | 'pos'; status: OrderStatus; payment_status: PaymentStatus;
   payment_method: string | null; total: string; customer_name: string | null; customer_phone: string | null;
-  created_at: string; item_count: number;
+  created_at: string; item_count: number; currency?: string;
 }
 export interface OrderItem { id: number; book_id: number | null; title: string; unit_price: string; quantity: number; line_discount: string; line_total: string; returned_quantity: number; cover_url?: string | null; isbn?: string | null }
 export interface Payment { id: number; provider: 'tap' | 'upayments' | 'cash' | 'card_terminal'; method: string | null; amount: string; cash_given: string | null; status: string; track_id: string | null; payment_id: string | null; reference: string | null; created_at: string }
@@ -29,6 +29,7 @@ export interface Book {
   author_name?: string | null; category_name?: string | null; shelf_color?: ShelfColor | null; created_at: string;
   is_bestseller?: number | boolean; is_new_arrival?: number | boolean; is_offer?: number | boolean;
   price_sar?: string | null; price_aed?: string | null; price_qar?: string | null; price_bhd?: string | null; price_omr?: string | null;
+  sale_price_sar?: string | null; sale_price_aed?: string | null; sale_price_qar?: string | null; sale_price_bhd?: string | null; sale_price_omr?: string | null;
 }
 export interface Banner {
   id: number; placement: 'hero' | 'quote'; book_id: number | null; book_title?: string | null; book_cover?: string | null; book_status?: string | null;
@@ -41,7 +42,7 @@ export interface StockMovement { id: number; change: number; stock_after: number
 
 export interface Customer { id: number; name: string | null; email: string | null; phone: string | null; is_guest: number | boolean; created_at: string; order_count?: number; total_spent?: string }
 export interface Coupon { id: number; code: string; type: 'percent' | 'fixed'; value: string; min_order: string; usage_limit: number | null; used_count: number; starts_at: string | null; ends_at: string | null; is_active: number | boolean; state?: 'active' | 'inactive' | 'expired' | 'used_up' | 'scheduled' }
-export interface AdminUser { id: number; name: string; email: string; role: Role; is_active: number | boolean; last_login_at: string | null; created_at: string }
+export interface AdminUser { id: number; name: string; email: string; role: Role; is_active: number | boolean; last_login_at: string | null; created_at: string; pos_country?: string | null }
 
 export interface Settings {
   store_name: string; delivery_fee: string; free_shipping_threshold: string; whatsapp_number: string; instagram_url: string;
@@ -55,5 +56,5 @@ export interface PosSession {
   id: number; admin_user_id: number; location: string; opening_float: string; status: 'open' | 'closed'; opened_at: string; closed_at: string | null;
   expected_cash: string | null; counted_cash: string | null; card_total: string | null; difference: string | null;
   sale_count?: number; sales_total?: string; cash_sales?: string; card_sales?: string; cash_refunds?: string; card_refunds?: string;
-  cashier_name?: string; notes?: string | null; over_threshold?: boolean; top_books?: { title: string; quantity: string }[];
+  cashier_name?: string; notes?: string | null; country?: string; currency?: string; fx_rate?: string; over_threshold?: boolean; top_books?: { title: string; quantity: string }[];
 }

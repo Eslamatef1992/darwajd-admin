@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, type Page } from '../api/client';
 import type { Customer, OrderStatus } from '../api/types';
 import { Card, Empty, Input, PageHeader, Pagination, Pill, Select, SkeletonRows } from '../components/ui';
-import { dateOnly, dateTime, kwd, orderStatus } from '../lib/format';
+import { dateOnly, dateTime, kwd, money, orderStatus } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
 import { t } from '../i18n';
 
@@ -51,7 +51,7 @@ export function CustomersPage() {
 
 interface CustomerDetail extends Customer {
   addresses: { id: number; governorate: string; area: string; block: string; street: string; house: string; is_default: number }[];
-  orders: { id: number; number: string; channel: string; status: OrderStatus; total: string; created_at: string }[];
+  orders: { id: number; number: string; channel: string; status: OrderStatus; total: string; created_at: string; currency?: string }[];
 }
 
 export function CustomerDetailPage() {
@@ -80,7 +80,7 @@ export function CustomerDetailPage() {
               {c.orders.map((o) => (
                 <tr key={o.id} className="clickable" onClick={() => nav(`/orders/${o.id}`)}>
                   <td className="num">{o.number}</td><td className="small">{dateTime(o.created_at)}</td>
-                  <td><Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill></td><td className="num">{kwd(o.total)}</td>
+                  <td><Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill></td><td className="num">{money(o.total, o.currency)}</td>
                 </tr>
               ))}
             </tbody>

@@ -4,7 +4,7 @@ import { api } from '../api/client';
 import type { OrderStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { BookCover, Card, Empty, PageHeader, Pill } from '../components/ui';
-import { dateTime, kwd, orderStatus } from '../lib/format';
+import { dateTime, kwd, money, orderStatus } from '../lib/format';
 import { t } from '../i18n';
 
 interface Dashboard {
@@ -13,7 +13,7 @@ interface Dashboard {
   orders_by_status: Partial<Record<OrderStatus, number>>;
   low_stock: { id: number; title_ar: string; stock: number; low_stock_threshold: number; cover_url: string | null }[];
   top_sellers: { book_id: number; title: string; quantity: number; revenue: string }[];
-  recent_orders: { id: number; number: string; channel: 'web' | 'pos'; status: OrderStatus; total: string; customer_name: string | null; created_at: string }[];
+  recent_orders: { id: number; number: string; channel: 'web' | 'pos'; status: OrderStatus; total: string; customer_name: string | null; created_at: string; currency?: string }[];
   daily_sales: { day: string; total: string }[];
 }
 
@@ -105,7 +105,7 @@ export function DashboardPage() {
                   <tr key={o.id} className="clickable" onClick={() => nav(`/orders/${o.id}`)}>
                     <td><div className="num">{o.number}</div><div className="small muted">{dateTime(o.created_at)}</div></td>
                     <td><Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill></td>
-                    <td className="num">{kwd(o.total)}</td>
+                    <td className="num">{money(o.total, o.currency)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -65,7 +65,7 @@ export function SettingsPage() {
             </div>
           </Card>
           <Card title={t('أسعار صرف العملات للعرض')} pad>
-            <p className="small muted" style={{ marginTop: 0 }}>{t('كم يساوي ١ د.ك بكل عملة. تُستخدم لعرض الأسعار لزوار دول الخليج فقط، والدفع دائماً بالدينار الكويتي.')}</p>
+            <p className="small muted" style={{ marginTop: 0 }}>{t('كم يساوي ١ د.ك بكل عملة. يستخدمها الموقع لعرض الأسعار لزوار الخليج (الدفع على الموقع بالدينار)، وتستخدمها نقطة البيع لتحويل سعر أي كتاب ليس له سعر خاص بالدولة. يجب تعبئتها قبل فتح جلسة بيع في دولة أخرى.')}</p>
             <div className="grid-2">
               {currencies.map(([code, label]) => (
                 <Field key={code} label={`${t(label)} (${code})`}>

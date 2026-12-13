@@ -67,3 +67,50 @@ export const stockReason: Record<string, string> = {
 export function effectivePrice(b: { price: string; sale_price: string | null }): string {
   return b.sale_price && Number(b.sale_price) > 0 && Number(b.sale_price) < Number(b.price) ? b.sale_price : b.price;
 }
+
+/** GCC countries the POS can sell in (same table as the API's src/lib/gcc.ts). */
+export const gccCountries = {
+  KW: { currency: 'KWD', col: null, decimals: 3, name: t('الكويت') },
+  SA: { currency: 'SAR', col: 'price_sar', decimals: 2, name: t('السعودية') },
+  AE: { currency: 'AED', col: 'price_aed', decimals: 2, name: t('الإمارات') },
+  QA: { currency: 'QAR', col: 'price_qar', decimals: 2, name: t('قطر') },
+  BH: { currency: 'BHD', col: 'price_bhd', decimals: 3, name: t('البحرين') },
+  OM: { currency: 'OMR', col: 'price_omr', decimals: 3, name: t('عُمان') },
+} as const;
+export type GccCountry = keyof typeof gccCountries;
+export const gccCodes = Object.keys(gccCountries) as GccCountry[];
+const decimalsOf = (currency: string) => Object.values(gccCountries).find((c) => c.currency === currency)?.decimals ?? 3;
+
+/** An amount in any GCC currency: "2.900 د.ك" for KWD, "45.00 SAR" for the others. */
+export function money(value: string | number | null | undefined, currency: string | null | undefined = 'KWD', withUnit = true): string {
+  const cur = currency || 'KWD';
+  if (cur === 'KWD') return kwd(value, withUnit);
+  const d = decimalsOf(cur);
+  const s = Number(value ?? 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  // Isolated left-to-right so "45.00 SAR" keeps its order inside Arabic text.
+  return `\u2066${withUnit ? `${s} ${cur}` : s}\u2069`;
+}
+
+/** Short unit label for a currency, for input labels. */
+export const currencyUnit = (currency: string | null | undefined) => (!currency || currency === 'KWD' ? t('د.ك') : currency);
+
+/** Input placeholder with the currency's decimals ("0.000" or "0.00"). */
+export const zeroFor = (currency: string | null | undefined) => (decimalsOf(currency || 'KWD') === 2 ? '0.00' : '0.000');
+
+/**
+ * Selling price of one copy in the country's currency, in thousandths. Mirrors the API: the country's own
+ * price (and its sale price) when the admin set one, else the KWD price converted at the session's rate.
+ */
+export function countryUnitFils(book: { price: string; sale_price: string | null }, country: GccCountry | string | null | undefined, rate: number): number {
+  const b = book as unknown as Record<string, string | null>;
+  const kwdEffective = toFils(effectivePrice(book));
+  const c = gccCountries[(country || 'KW') as GccCountry] ?? gccCountries.KW;
+  if (!c.col) return kwdEffective;
+  const own = toFils(b[c.col]);
+  if (own > 0) {
+    const ownSale = toFils(b[`sale_${c.col}`]);
+    return ownSale > 0 && ownSale < own ? ownSale : own;
+  }
+  const step = 10 ** (3 - c.decimals);
+  return Math.round(Math.round(kwdEffective * rate) / step) * step;
+}

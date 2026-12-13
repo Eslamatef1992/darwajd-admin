@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError, type Page } from '../api/client';
 import { Button, Card, Empty, Input, PageHeader, Pagination, Pill, Select, SkeletonRows, useToast } from '../components/ui';
-import { dateTime, kwd, paymentMethod, providerLabel } from '../lib/format';
+import { dateTime, money, paymentMethod, providerLabel } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
 import { t } from '../i18n';
 
-interface PaymentRow { id: number; provider: string; method: string | null; amount: string; status: string; track_id: string | null; payment_id: string | null; reference: string | null; created_at: string; order_id: number; order_number: string; channel: string; customer_name: string | null }
+interface PaymentRow { id: number; provider: string; method: string | null; amount: string; status: string; track_id: string | null; payment_id: string | null; reference: string | null; created_at: string; order_id: number; order_number: string; channel: string; customer_name: string | null; currency?: string }
 const statusPill: Record<string, { label: string; tone: 'green' | 'red' | 'amber' | 'gray' }> = {
   captured: { label: t('ناجح'), tone: 'green' }, failed: { label: t('فشل'), tone: 'red' }, pending: { label: t('معلق'), tone: 'amber' }, refunded: { label: t('مسترجع'), tone: 'gray' },
 };
@@ -51,7 +51,7 @@ export function PaymentsPage() {
                     <td>{providerLabel[p.provider]}{p.method && (p.provider === 'tap' || p.provider === 'upayments') && <div className="small muted">{paymentMethod[p.method] ?? p.method}</div>}</td>
                     <td className="num small">{p.track_id ?? p.reference ?? '—'}</td>
                     <td><Pill tone={statusPill[p.status].tone}>{statusPill[p.status].label}</Pill></td>
-                    <td className="num">{kwd(p.amount)}</td>
+                    <td className="num">{money(p.amount, p.currency)}</td>
                     <td>{p.provider === 'tap' && p.status === 'pending' && p.track_id && <Button variant="ghost" size="sm" loading={recheck.isPending && recheck.variables === p.id} onClick={() => recheck.mutate(p.id)}>{t('تحقق الآن')}</Button>}</td>
                   </tr>
                 ))}

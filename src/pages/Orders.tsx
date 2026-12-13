@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, qs, tokenStore, type Page } from '../api/client';
 import type { OrderRow, OrderStatus } from '../api/types';
 import { Button, Card, Empty, Input, PageHeader, Pagination, Pill, Select, SkeletonRows } from '../components/ui';
-import { dateTime, kwd, orderStatus, paymentMethod, paymentStatus } from '../lib/format';
+import { dateTime, money, orderStatus, paymentMethod, paymentStatus } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
 import { t } from '../i18n';
 
@@ -100,7 +100,7 @@ export function OrdersPage() {
                       <div className="small muted">{o.payment_method ? paymentMethod[o.payment_method] ?? o.payment_method : ''}</div>
                     </td>
                     <td><Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill></td>
-                    <td className="num">{kwd(o.total)}</td>
+                    <td className="num">{money(o.total, o.currency)}</td>
                   </tr>
                 ))}
               </tbody>

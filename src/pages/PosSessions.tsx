@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { api, type Page } from '../api/client';
 import type { PosSession } from '../api/types';
 import { Card, Empty, PageHeader, Pagination, Pill } from '../components/ui';
-import { dateTime, kwd } from '../lib/format';
+import { dateTime, money } from '../lib/format';
 import { t } from '../i18n';
 
 export function PosSessionsPage() {
@@ -25,10 +25,10 @@ export function PosSessionsPage() {
                   <td>{s.cashier_name}</td>
                   <td className="small">{dateTime(s.opened_at)}</td>
                   <td className="small">{s.status === 'open' ? <Pill tone="green">{t('مفتوحة')}</Pill> : dateTime(s.closed_at)}</td>
-                  <td className="num">{s.expected_cash ? kwd(s.expected_cash) : '—'}</td>
-                  <td className="num">{s.counted_cash ? kwd(s.counted_cash) : '—'}</td>
-                  <td className="num" style={{ color: diff < 0 ? 'var(--red)' : diff > 0 ? 'var(--amber-dark)' : undefined }}>{s.difference ? kwd(s.difference) : '—'}</td>
-                  <td className="num">{s.card_total ? kwd(s.card_total) : '—'}</td>
+                  <td className="num">{s.expected_cash ? money(s.expected_cash, s.currency) : '—'}</td>
+                  <td className="num">{s.counted_cash ? money(s.counted_cash, s.currency) : '—'}</td>
+                  <td className="num" style={{ color: diff < 0 ? 'var(--red)' : diff > 0 ? 'var(--amber-dark)' : undefined }}>{s.difference ? money(s.difference, s.currency) : '—'}</td>
+                  <td className="num">{s.card_total ? money(s.card_total, s.currency) : '—'}</td>
                   <td><Link to={`/orders?channel=pos`}>{t('المبيعات')}</Link></td>
                 </tr>
               );

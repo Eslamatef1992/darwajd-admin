@@ -1,5 +1,5 @@
 import type { OrderDetail } from '../api/types';
-import { dateTime, kwd, paymentMethod } from '../lib/format';
+import { dateTime, money, paymentMethod } from '../lib/format';
 import { t } from '../i18n';
 
 export function printReceipt() {
@@ -28,8 +28,8 @@ export function Receipt({ sale, location, cashier, pending, returnDays = 14 }: {
         <tbody>
           {sale.items.map((i) => (
             <tr key={i.id}>
-              <td>{i.title}<br />{i.quantity} × {kwd(i.unit_price, false)}{Number(i.line_discount) > 0 && ` − ${kwd(i.line_discount, false)}`}</td>
-              <td className="r">{kwd(i.line_total, false)}</td>
+              <td>{i.title}<br />{i.quantity} × {money(i.unit_price, sale.currency, false)}{Number(i.line_discount) > 0 && ` − ${money(i.line_discount, sale.currency, false)}`}</td>
+              <td className="r">{money(i.line_total, sale.currency, false)}</td>
             </tr>
           ))}
         </tbody>
@@ -37,13 +37,13 @@ export function Receipt({ sale, location, cashier, pending, returnDays = 14 }: {
       <hr />
       <table>
         <tbody>
-          {Number(sale.discount) > 0 && <tr><td>{t('خصم')}</td><td className="r">− {kwd(sale.discount, false)}</td></tr>}
-          <tr className="big"><td>{t('الإجمالي')}</td><td className="r">{kwd(sale.total)}</td></tr>
+          {Number(sale.discount) > 0 && <tr><td>{t('خصم')}</td><td className="r">− {money(sale.discount, sale.currency, false)}</td></tr>}
+          <tr className="big"><td>{t('الإجمالي')}</td><td className="r">{money(sale.total, sale.currency)}</td></tr>
           {sale.payments.map((p) => (
-            <tr key={p.id}><td>{p.provider === 'cash' ? t('نقداً') : `${paymentMethod.card}${p.reference ? ` (${p.reference})` : ''}`}</td><td className="r">{kwd(p.amount, false)}</td></tr>
+            <tr key={p.id}><td>{p.provider === 'cash' ? t('نقداً') : `${paymentMethod.card}${p.reference ? ` (${p.reference})` : ''}`}</td><td className="r">{money(p.amount, sale.currency, false)}</td></tr>
           ))}
-          {cash?.cash_given && <tr><td>{t('المستلم')}</td><td className="r">{kwd(cash.cash_given, false)}</td></tr>}
-          {change > 0 && <tr className="big"><td>{t('الباقي')}</td><td className="r">{kwd(change, false)}</td></tr>}
+          {cash?.cash_given && <tr><td>{t('المستلم')}</td><td className="r">{money(cash.cash_given, sale.currency, false)}</td></tr>}
+          {change > 0 && <tr className="big"><td>{t('الباقي')}</td><td className="r">{money(change, sale.currency, false)}</td></tr>}
         </tbody>
       </table>
       <hr />
