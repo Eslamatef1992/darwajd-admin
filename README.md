@@ -53,6 +53,8 @@ Built for a landscape tablet or laptop at a fair stand.
 
 The admin is served at `https://admin.darwajd.com` and calls the API at `https://back.darwajd.com` (set in `.env.production`, which holds no secrets). Both point to 187.124.162.239.
 
+**The server already runs another website.** Add a new nginx file for `admin.darwajd.com` only (for example `/etc/nginx/sites-available/admin.darwajd.com`), never edit the existing site's config or the `default` server, put the files in their own folder, run `sudo nginx -t` before `sudo systemctl reload nginx`, and run certbot only with `-d admin.darwajd.com`. The API README has the full checklist.
+
 `npm run build` produces static files in `dist/`. Copy them to the server (for example `/var/www/darwajd-admin`) and serve them with nginx, with HTTPS from Let's Encrypt (`certbot --nginx -d admin.darwajd.com`):
 
 ```nginx
