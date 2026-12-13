@@ -600,5 +600,12 @@
   "سجّل دخولك لإدارة الطلبات والمخزون والمعارض.": "Sign in to manage orders, stock and book fairs.",
   "تذكّرني": "Remember me",
   "إخفاء كلمة المرور": "Hide password",
-  "إظهار كلمة المرور": "Show password"
+  "إظهار كلمة المرور": "Show password",
+  "الدولة": "Country",
+  "سعر بعد الخصم": "Sale price",
+  "الكويت": "Kuwait",
+  "بدون خصم": "No sale",
+  "أدخل السعر أولاً": "Enter the price first",
+  "اترك سعر الخصم فارغاً إن لم يوجد خصم في تلك الدولة.": "Leave the sale price empty when there is no sale in that country.",
+  "سعر الكتاب وسعره بعد الخصم بعملة كل دولة كما يظهر للزائر. اترك السعر فارغاً ليُحسب من سعر الكويت بسعر الصرف في الإعدادات.": "The book's price and sale price in each country's currency, as visitors see them. Leave the price empty to convert from the Kuwait price with the exchange rates in Settings."
 }

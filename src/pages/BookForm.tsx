@@ -15,17 +15,22 @@ type Form = {
   stock: string; low_stock_threshold: string; cover_url: string | null; format: string; pages: string; description: string; status: 'draft' | 'published';
   is_bestseller: boolean; is_new_arrival: boolean; is_offer: boolean;
   price_sar: string; price_aed: string; price_qar: string; price_bhd: string; price_omr: string;
+  sale_price_sar: string; sale_price_aed: string; sale_price_qar: string; sale_price_bhd: string; sale_price_omr: string;
 };
 
 /** GCC prices the admin can set per book (Kuwait is the main KWD price). Empty = converted with the currency rates. */
 const countryPrices = [
-  { key: 'price_sar', label: 'السعودية', unit: 'ر.س', ph: '0.00' },
-  { key: 'price_qar', label: 'قطر', unit: 'ر.ق', ph: '0.00' },
-  { key: 'price_aed', label: 'الإمارات', unit: 'د.إ', ph: '0.00' },
-  { key: 'price_bhd', label: 'البحرين', unit: 'د.ب', ph: '0.000' },
-  { key: 'price_omr', label: 'عُمان', unit: 'ر.ع', ph: '0.000' },
+  { key: 'price_sar', sale: 'sale_price_sar', label: 'السعودية', unit: 'ر.س', ph: '0.00' },
+  { key: 'price_qar', sale: 'sale_price_qar', label: 'قطر', unit: 'ر.ق', ph: '0.00' },
+  { key: 'price_aed', sale: 'sale_price_aed', label: 'الإمارات', unit: 'د.إ', ph: '0.00' },
+  { key: 'price_bhd', sale: 'sale_price_bhd', label: 'البحرين', unit: 'د.ب', ph: '0.000' },
+  { key: 'price_omr', sale: 'sale_price_omr', label: 'عُمان', unit: 'ر.ع', ph: '0.000' },
 ] as const;
-const noPrices = { price_sar: '', price_aed: '', price_qar: '', price_bhd: '', price_omr: '' };
+const noPrices = {
+  price_sar: '', price_aed: '', price_qar: '', price_bhd: '', price_omr: '',
+  sale_price_sar: '', sale_price_aed: '', sale_price_qar: '', sale_price_bhd: '', sale_price_omr: '',
+};
+type CountryKey = keyof typeof noPrices;
 const trimZeros = (v: string | null | undefined) => (v ? String(Number(v)) : '');
 const empty: Form = { title_ar: '', title_en: '', author_id: '', category_id: '', isbn: '', price: '', sale_price: '', stock: '0', low_stock_threshold: '5', cover_url: null, format: t('غلاف ورقي'), pages: '', description: '', status: 'draft', is_bestseller: false, is_new_arrival: false, is_offer: false, ...noPrices };
 
@@ -54,7 +59,7 @@ export function BookFormPage() {
       isbn: b.isbn ?? '', price: b.price, sale_price: b.sale_price ?? '', stock: String(b.stock), low_stock_threshold: String(b.low_stock_threshold),
       cover_url: b.cover_url, format: b.format ?? '', pages: b.pages ? String(b.pages) : '', description: b.description ?? '', status: b.status,
       is_bestseller: !!Number(b.is_bestseller ?? 0), is_new_arrival: !!Number(b.is_new_arrival ?? 0), is_offer: !!Number(b.is_offer ?? 0),
-      price_sar: trimZeros(b.price_sar), price_aed: trimZeros(b.price_aed), price_qar: trimZeros(b.price_qar), price_bhd: trimZeros(b.price_bhd), price_omr: trimZeros(b.price_omr),
+      ...(Object.fromEntries(Object.keys(noPrices).map((k) => [k, trimZeros((b as unknown as Record<string, string | null>)[k])])) as typeof noPrices),
     });
   }, [book.data]);
 
@@ -62,11 +67,13 @@ export function BookFormPage() {
 
   const save = useMutation({
     mutationFn: () => {
-      const { stock, price_sar, price_aed, price_qar, price_bhd, price_omr, ...rest } = form;
+      const { stock, ...all } = form;
+      const rest = Object.fromEntries(Object.entries(all).filter(([k]) => !(k in noPrices)));
+      const country = Object.fromEntries(Object.keys(noPrices).map((k) => [k, form[k as CountryKey]]));
       const body = {
         ...rest,
         // Only the admin may change GCC prices (the API ignores them from other roles too).
-        ...(isAdmin ? { price_sar, price_aed, price_qar, price_bhd, price_omr } : {}),
+        ...(isAdmin ? country : {}),
         author_id: form.author_id ? Number(form.author_id) : null,
         category_id: form.category_id ? Number(form.category_id) : null,
         pages: form.pages ? Number(form.pages) : null,
@@ -103,6 +110,11 @@ export function BookFormPage() {
     if (!form.title_ar.trim()) errs.title_ar = t('العنوان مطلوب');
     if (!(toFils(form.price) > 0)) errs.price = t('أدخل سعراً صحيحاً');
     if (form.sale_price && toFils(form.sale_price) >= toFils(form.price)) errs.sale_price = t('سعر الخصم يجب أن يكون أقل من السعر');
+    for (const c of countryPrices) {
+      if (!form[c.sale]) continue;
+      if (!form[c.key]) errs[c.sale] = t('أدخل السعر أولاً');
+      else if (toFils(form[c.sale]) >= toFils(form[c.key])) errs[c.sale] = t('سعر الخصم يجب أن يكون أقل من السعر');
+    }
     setErrors(errs);
     if (!Object.keys(errs).length) save.mutate();
   }
@@ -169,15 +181,25 @@ export function BookFormPage() {
           </Card>
           {isAdmin && (
             <Card title={t('أسعار دول الخليج')} pad>
-              <p className="small muted" style={{ marginTop: 0 }}>{t('سعر الكتاب بعملة كل دولة كما يظهر للزائر. اتركه فارغاً ليُحسب من سعر الكويت بسعر الصرف في الإعدادات.')}</p>
-              <div className="grid-3" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
-                <Field label={t('الكويت (د.ك)')}><Input ltr value={form.price} disabled /></Field>
-                {countryPrices.map((c) => (
-                  <Field key={c.key} label={`${t(c.label)} (${t(c.unit)})`} error={errors[c.key]}>
-                    <Input ltr inputMode="decimal" placeholder={c.ph} value={form[c.key]} invalid={!!errors[c.key]} onChange={(e) => set(c.key, e.target.value.replace(/[^\d.]/g, ''))} />
-                  </Field>
-                ))}
-              </div>
+              <p className="small muted" style={{ marginTop: 0 }}>{t('سعر الكتاب وسعره بعد الخصم بعملة كل دولة كما يظهر للزائر. اترك السعر فارغاً ليُحسب من سعر الكويت بسعر الصرف في الإعدادات.')}</p>
+              <table className="table country-prices">
+                <thead><tr><th>{t('الدولة')}</th><th>{t('السعر')}</th><th>{t('سعر بعد الخصم')}</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>{t('الكويت')} <span className="muted small">({t('د.ك')})</span></td>
+                    <td><Input ltr inputMode="decimal" placeholder="0.000" value={form.price} invalid={!!errors.price} onChange={(e) => set('price', e.target.value)} aria-label={t('السعر (د.ك) *')} /></td>
+                    <td><Input ltr inputMode="decimal" placeholder="0.000" value={form.sale_price} invalid={!!errors.sale_price} onChange={(e) => set('sale_price', e.target.value)} aria-label={t('سعر بعد الخصم (د.ك)')} />{errors.sale_price && <div className="field-error small">{errors.sale_price}</div>}</td>
+                  </tr>
+                  {countryPrices.map((c) => (
+                    <tr key={c.key}>
+                      <td>{t(c.label)} <span className="muted small">({t(c.unit)})</span></td>
+                      <td><Input ltr inputMode="decimal" placeholder={c.ph} value={form[c.key]} invalid={!!errors[c.key]} onChange={(e) => set(c.key, e.target.value.replace(/[^\d.]/g, ''))} aria-label={`${t(c.label)} ${t('السعر')}`} />{errors[c.key] && <div className="field-error small">{errors[c.key]}</div>}</td>
+                      <td><Input ltr inputMode="decimal" placeholder={t('بدون خصم')} value={form[c.sale]} invalid={!!errors[c.sale]} onChange={(e) => set(c.sale, e.target.value.replace(/[^\d.]/g, ''))} aria-label={`${t(c.label)} ${t('سعر بعد الخصم')}`} />{errors[c.sale] && <div className="field-error small">{errors[c.sale]}</div>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="small muted" style={{ marginBottom: 0 }}>{t('اترك سعر الخصم فارغاً إن لم يوجد خصم في تلك الدولة.')}</p>
             </Card>
           )}
           {!isNew && <StockHistory bookId={Number(id)} />}

@@ -292,3 +292,7 @@ table.table { width: 100%; border-collapse: collapse; }
 .auth-copy { margin: 0; font-size: 13px; color: var(--paper-600); }
 [dir="ltr"] .flip-ltr { transform: scaleX(-1); }
 @media (max-width: 560px) { .auth-card { padding: 32px 20px; } .auth-lang { top: 16px; inset-inline-end: 16px; } }
+.country-prices td { vertical-align: top; padding-block: 8px; }
+.country-prices td:first-child { padding-top: 18px; white-space: nowrap; font-weight: 500; }
+.country-prices .input { min-width: 0; }
+.field-error { color: var(--red); margin-top: 4px; }
