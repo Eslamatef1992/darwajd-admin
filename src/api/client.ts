@@ -18,10 +18,14 @@ export class ApiError extends Error {
   }
 }
 
+/** "Remember me" keeps the token across browser restarts; otherwise it lasts for this browser session. */
 export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  get: () => localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY),
+  set: (t: string, remember = true) => {
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+    (remember ? sessionStorage : localStorage).removeItem(TOKEN_KEY);
+  },
+  clear: () => { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); },
 };
 
 let onUnauthorized: (() => void) | null = null;

@@ -240,18 +240,6 @@ table.table { width: 100%; border-collapse: collapse; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Auth pages ---------- */
-.auth-page { min-height: 100%; display: grid; grid-template-columns: 1fr 1fr; }
-.auth-art { background: linear-gradient(to top, rgba(17,26,43,.92) 10%, rgba(17,26,43,.35) 60%, rgba(17,26,43,.6)), url(/login-art.jpg) 8% center / cover, var(--blue-950); color: var(--cream-200); display: flex; flex-direction: column; justify-content: space-between; padding: 56px 64px; gap: var(--s-md); }
-.auth-art .auth-logo { width: 64px; height: auto; }
-.auth-art .auth-copy { display: grid; gap: 12px; }
-.auth-art .eyebrow { color: var(--cream-400); font-size: 14px; letter-spacing: .02em; }
-.auth-art .big { font-family: var(--font-display); font-size: 48px; line-height: 1.2; }
-.auth-art p { color: var(--paper-200); max-width: 380px; font-size: 16px; line-height: 28px; }
-.auth-form { display: grid; place-items: center; padding: var(--s-2xl); }
-.auth-form { background: #fff; }
-.auth-form form { width: min(400px, 100%); display: flex; flex-direction: column; gap: var(--s-md); }
-.auth-form h1 { font-family: var(--font-display); font-size: 32px; margin: 0; }
-@media (max-width: 860px) { .auth-page { grid-template-columns: 1fr; } .auth-art { display: none; } }
 
 /* ---------- Timeline ---------- */
 .timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -280,3 +268,27 @@ table.table { width: 100%; border-collapse: collapse; }
 .switch.on .track { background: var(--blue-600); }
 .switch.on .track i { inset-inline-start: 23px; }
 .switch input:focus-visible + .track { outline: 2px solid var(--blue-500); outline-offset: 2px; }
+
+/* Admin sign-in (07.1) */
+.auth-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 96px 16px 40px; background: #f7f6f2 url(/login-shelves.jpg) top left / 440px auto repeat; position: relative; }
+.auth-lang { position: absolute; top: 40px; inset-inline-end: 40px; }
+.lang-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--paper-200); background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.auth-card { width: min(480px, 100%); background: rgba(255,255,255,.92); backdrop-filter: blur(2px); border-radius: 28px; box-shadow: 0 24px 60px rgba(17,26,43,.10); padding: 48px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.auth-card .auth-logo { width: 44px; height: auto; filter: brightness(0); }
+.auth-card form { width: 100%; display: flex; flex-direction: column; gap: 20px; }
+.auth-head { text-align: center; display: grid; gap: 12px; margin-bottom: 8px; }
+.auth-head h1 { font-family: var(--font-display); font-size: 28px; margin: 0; }
+.auth-head p { margin: 0; color: var(--paper-600); }
+.auth-card .field label { font-size: 13px; }
+.icon-input { position: relative; display: flex; align-items: center; }
+.icon-input .input { height: 52px; border-radius: 12px; padding-left: 46px; padding-right: 46px; text-align: right; }
+[lang="en"] .icon-input .input, html[dir="ltr"] .icon-input .input { text-align: left; }
+.icon-input .lead { position: absolute; inset-inline-start: 16px; color: var(--paper-600); display: flex; pointer-events: none; }
+.icon-input .eye { position: absolute; inset-inline-end: 14px; border: 0; background: none; padding: 4px; color: var(--paper-600); cursor: pointer; display: flex; }
+.auth-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--paper-600); }
+.auth-card .btn-lg { height: 52px; border-radius: 12px; gap: 10px; box-shadow: 0 8px 18px rgba(55,85,139,.25); }
+.auth-card .powered { font-size: 13px; color: var(--paper-600); }
+.auth-card .powered:hover { color: var(--blue-600); }
+.auth-copy { margin: 0; font-size: 13px; color: var(--paper-600); }
+[dir="ltr"] .flip-ltr { transform: scaleX(-1); }
+@media (max-width: 560px) { .auth-card { padding: 32px 20px; } .auth-lang { top: 16px; inset-inline-end: 16px; } }
