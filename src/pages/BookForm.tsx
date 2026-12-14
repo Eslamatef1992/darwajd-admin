@@ -16,7 +16,14 @@ type Form = {
   is_bestseller: boolean; is_new_arrival: boolean; is_offer: boolean;
   price_sar: string; price_aed: string; price_qar: string; price_bhd: string; price_omr: string;
   sale_price_sar: string; sale_price_aed: string; sale_price_qar: string; sale_price_bhd: string; sale_price_omr: string;
+} & Extras;
+
+/** Book page extras (design 02.3): edition card, two sample pages and the quote banner. */
+const noExtras = {
+  published_year: '', publisher: '', edition: '', dimensions: '', language: '', tags: '',
+  quote_ar: '', quote_en: '', quote_image_url: null as string | null, sample_page_1_url: null as string | null, sample_page_2_url: null as string | null,
 };
+type Extras = typeof noExtras;
 
 /** GCC prices the admin can set per book (Kuwait is the main KWD price). Empty = converted with the currency rates. */
 const countryPrices = [
@@ -32,7 +39,7 @@ const noPrices = {
 };
 type CountryKey = keyof typeof noPrices;
 const trimZeros = (v: string | null | undefined) => (v ? String(Number(v)) : '');
-const empty: Form = { title_ar: '', title_en: '', author_id: '', category_id: '', isbn: '', price: '', sale_price: '', stock: '0', low_stock_threshold: '5', cover_url: null, format: t('غلاف ورقي'), pages: '', description: '', status: 'draft', is_bestseller: false, is_new_arrival: false, is_offer: false, ...noPrices };
+const empty: Form = { title_ar: '', title_en: '', author_id: '', category_id: '', isbn: '', price: '', sale_price: '', stock: '0', low_stock_threshold: '5', cover_url: null, format: t('غلاف ورقي'), pages: '', description: '', status: 'draft', is_bestseller: false, is_new_arrival: false, is_offer: false, ...noPrices, ...noExtras, language: 'العربية' };
 
 export function BookFormPage() {
   const { id } = useParams();
@@ -60,6 +67,9 @@ export function BookFormPage() {
       cover_url: b.cover_url, format: b.format ?? '', pages: b.pages ? String(b.pages) : '', description: b.description ?? '', status: b.status,
       is_bestseller: !!Number(b.is_bestseller ?? 0), is_new_arrival: !!Number(b.is_new_arrival ?? 0), is_offer: !!Number(b.is_offer ?? 0),
       ...(Object.fromEntries(Object.keys(noPrices).map((k) => [k, trimZeros((b as unknown as Record<string, string | null>)[k])])) as typeof noPrices),
+      published_year: b.published_year ? String(b.published_year) : '', publisher: b.publisher ?? '', edition: b.edition ?? '', dimensions: b.dimensions ?? '',
+      language: b.language ?? '', tags: b.tags ?? '', quote_ar: b.quote_ar ?? '', quote_en: b.quote_en ?? '', quote_image_url: b.quote_image_url ?? null,
+      sample_page_1_url: b.sample_page_1_url ?? null, sample_page_2_url: b.sample_page_2_url ?? null,
     });
   }, [book.data]);
 
@@ -77,6 +87,7 @@ export function BookFormPage() {
         author_id: form.author_id ? Number(form.author_id) : null,
         category_id: form.category_id ? Number(form.category_id) : null,
         pages: form.pages ? Number(form.pages) : null,
+        published_year: form.published_year ? Number(form.published_year) : null,
         // Stock is only set on create; later changes go through the stock adjustment.
         ...(isNew ? { stock: Number(stock || 0) } : {}),
       };
@@ -165,6 +176,30 @@ export function BookFormPage() {
               <Field label={t('نبذة عن الكتاب')}><Textarea rows={5} value={form.description} onChange={(e) => set('description', e.target.value)} /></Field>
             </div>
           </Card>
+          <Card title={t('بطاقة الطبعة')} pad>
+            <div className="stack">
+              <div className="grid-3" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+                <Field label={t('الناشر')}><Input value={form.publisher} placeholder={t('وجد للنشر')} onChange={(e) => set('publisher', e.target.value)} /></Field>
+                <Field label={t('الطبعة')}><Input value={form.edition} placeholder={t('الأولى')} onChange={(e) => set('edition', e.target.value)} /></Field>
+                <Field label={t('سنة النشر')} error={errors.published_year}><Input ltr inputMode="numeric" placeholder="2026" value={form.published_year} onChange={(e) => set('published_year', e.target.value.replace(/\D/g, '').slice(0, 4))} /></Field>
+              </div>
+              <div className="grid-2">
+                <Field label={t('المقاس')}><Input value={form.dimensions} placeholder={t('14 × 21 سم')} onChange={(e) => set('dimensions', e.target.value)} /></Field>
+                <Field label={t('اللغة')}><Input value={form.language} onChange={(e) => set('language', e.target.value)} /></Field>
+              </div>
+              <Field label={t('الوسوم')} hint={t('افصل بينها بفاصلة، مثل: أدب كويتي، قراءة هادئة، هدية')}><Input value={form.tags} onChange={(e) => set('tags', e.target.value)} /></Field>
+            </div>
+          </Card>
+          <Card title={t('بنر «سطر من الكتاب»')} pad>
+            <p className="small muted" style={{ marginTop: 0 }}>{t('الشريط الداكن في صفحة الكتاب: اقتباس من الكتاب وزر «اقرأ أول صفحة». يظهر عند كتابة اقتباس أو رفع صفحة.')}</p>
+            <div className="stack">
+              <Field label={t('الاقتباس بالعربية')}><Textarea rows={3} value={form.quote_ar} onChange={(e) => set('quote_ar', e.target.value)} placeholder={t('سطر قصير من الكتاب')} /></Field>
+              <Field label={t('الاقتباس بالإنجليزية')}><Textarea rows={2} dir="ltr" value={form.quote_en} onChange={(e) => set('quote_en', e.target.value)} /></Field>
+              <Field label={t('صورة البنر')} hint={t('اختياري. بدونها تظهر صورة الغلاف مائلة كما في التصميم.')}>
+                <ImageUpload value={form.quote_image_url} onChange={(u) => set('quote_image_url', u)} label={t('رفع صورة البنر')} />
+              </Field>
+            </div>
+          </Card>
           <Card title={t('السعر والمخزون')} pad>
             <div className="grid-2">
               <Field label={t('السعر (د.ك) *')} error={errors.price}><Input ltr inputMode="decimal" placeholder="0.000" value={form.price} invalid={!!errors.price} onChange={(e) => set('price', e.target.value)} /></Field>
@@ -221,6 +256,13 @@ export function BookFormPage() {
           </Card>
           <Card title={t('صورة الغلاف')} pad>
             <ImageUpload value={form.cover_url} onChange={(u) => set('cover_url', u)} label={t('رفع صورة الغلاف')} />
+          </Card>
+          <Card title={t('صفحات من الكتاب')} pad>
+            <p className="small muted" style={{ marginTop: 0 }}>{t('صفحتان يقرؤهما الزائر من زر «اقرأ أول صفحة» ومن الصور المصغّرة. صورة JPG أو PNG لكل صفحة.')}</p>
+            <div className="stack">
+              <Field label={t('الصفحة الأولى')}><ImageUpload value={form.sample_page_1_url} onChange={(u) => set('sample_page_1_url', u)} label={t('رفع الصفحة الأولى')} /></Field>
+              <Field label={t('الصفحة الثانية')}><ImageUpload value={form.sample_page_2_url} onChange={(u) => set('sample_page_2_url', u)} label={t('رفع الصفحة الثانية')} /></Field>
+            </div>
           </Card>
         </div>
       </div>

@@ -30,6 +30,11 @@ export interface Book {
   is_bestseller?: number | boolean; is_new_arrival?: number | boolean; is_offer?: number | boolean;
   price_sar?: string | null; price_aed?: string | null; price_qar?: string | null; price_bhd?: string | null; price_omr?: string | null;
   sale_price_sar?: string | null; sale_price_aed?: string | null; sale_price_qar?: string | null; sale_price_bhd?: string | null; sale_price_omr?: string | null;
+  published_year?: number | null;
+  /** Book page: two sample pages, the quote banner, and the edition card. */
+  sample_page_1_url?: string | null; sample_page_2_url?: string | null;
+  quote_ar?: string | null; quote_en?: string | null; quote_image_url?: string | null;
+  publisher?: string | null; edition?: string | null; dimensions?: string | null; language?: string | null; tags?: string | null;
 }
 export interface Banner {
   id: number; placement: 'hero' | 'quote'; book_id: number | null; book_title?: string | null; book_cover?: string | null; book_status?: string | null;
