@@ -32,7 +32,7 @@ export function CouponsPage() {
                 const [label, tone] = stateLabel[c.state ?? 'active'];
                 return (
                   <tr key={c.id}>
-                    <td><span className="num" style={{ fontWeight: 600 }}>{c.code}</span>{c.audience === 'new_customers' && <> <Pill tone="blue">{t('عملاء جدد')}</Pill></>}</td>
+                    <td><span className="num" style={{ fontWeight: 600 }}>{c.code}</span>{c.audience === 'new_customers' && <> <Pill tone="blue">{t('عملاء جدد')}</Pill></>}{c.audience === 'reviewers' && <> <Pill tone="amber">{t('المراجعون')}</Pill></>}</td>
                     {c.tiers?.length ? (
                       <td colSpan={2} className="small">
                         {c.tiers.map((tr, i) => <div key={i}>{t('{0} عند {1}', `\u2068${amount(c.type, tr.value)}\u2069`, kwd(tr.min_order))}</div>)}
@@ -66,6 +66,13 @@ export function CouponsPage() {
 const amount = (type: Coupon['type'], v: string) => (type === 'percent' ? `${Number(v)}%` : kwd(v));
 const plain = (v: string) => String(Number(v));
 
+type Audience = NonNullable<Coupon['audience']>;
+const audienceHint: Record<Audience, string | undefined> = {
+  all: undefined,
+  new_customers: t('يُرسل الكود في رسالة الترحيب لكل من يسجّل حساباً جديداً، ويُستخدم لأول طلب فقط وبعد تسجيل الدخول.'),
+  reviewers: t('يُرسل الكود بالبريد لكل عميل يكتب رأياً في كتاب، مرة واحدة لكل عميل. يستخدمه هو فقط ومرة واحدة. ما دام فعالاً يحل محل خصم 5% التلقائي للمراجعات.'),
+};
+
 const toDateInput = (v?: string | null) => (v ? new Date(v).toISOString().slice(0, 10) : '');
 
 function CouponModal({ coupon, onClose }: { coupon: Partial<Coupon>; onClose: () => void }) {
@@ -73,7 +80,7 @@ function CouponModal({ coupon, onClose }: { coupon: Partial<Coupon>; onClose: ()
   const [f, setF] = useState({
     code: coupon.code ?? '', type: coupon.type ?? 'percent', value: coupon.value ? String(Number(coupon.value)) : '', min_order: coupon.min_order && Number(coupon.min_order) ? coupon.min_order : '',
     usage_limit: coupon.usage_limit ? String(coupon.usage_limit) : '', starts_at: toDateInput(coupon.starts_at), ends_at: toDateInput(coupon.ends_at), is_active: coupon.is_active !== false && coupon.is_active !== 0,
-    audience: coupon.audience ?? 'all',
+    audience: (coupon.audience ?? 'all') as Audience,
   });
   const [tiered, setTiered] = useState(!!coupon.tiers?.length);
   const [tiers, setTiers] = useState<CouponTier[]>(
@@ -101,10 +108,11 @@ function CouponModal({ coupon, onClose }: { coupon: Partial<Coupon>; onClose: ()
     </>}>
       {m.error && !Object.keys(errors).length && <div className="banner red">{(m.error as ApiError).message}</div>}
       <Field label={t('رمز الكوبون')} error={errors.code} hint={t('أحرف إنجليزية وأرقام')}><Input ltr value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} autoFocus /></Field>
-      <Field label={t('من يستخدمه')} hint={f.audience === 'new_customers' ? t('يُرسل الكود في رسالة الترحيب لكل من يسجّل حساباً جديداً، ويُستخدم لأول طلب فقط وبعد تسجيل الدخول.') : undefined}>
-        <Select value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value as 'all' | 'new_customers' })}>
+      <Field label={t('من يستخدمه')} hint={audienceHint[f.audience]}>
+        <Select value={f.audience} onChange={(e) => setF({ ...f, audience: e.target.value as Audience })}>
           <option value="all">{t('كل العملاء')}</option>
           <option value="new_customers">{t('العملاء الجدد (يُرسل عند التسجيل)')}</option>
+          <option value="reviewers">{t('المراجعون (يُرسل بعد كتابة رأي)')}</option>
         </Select>
       </Field>
       <div className="grid-2">

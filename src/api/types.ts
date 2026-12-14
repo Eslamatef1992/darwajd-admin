@@ -44,8 +44,8 @@ export interface Customer { id: number; name: string | null; email: string | nul
 export interface Coupon { id: number; code: string; type: 'percent' | 'fixed'; value: string; min_order: string; usage_limit: number | null; used_count: number; starts_at: string | null; ends_at: string | null; is_active: number | boolean; state?: 'active' | 'inactive' | 'expired' | 'used_up' | 'scheduled';
   /** Spend tiers: the highest tier the order reaches applies. Null for a single-value coupon. */
   tiers?: CouponTier[] | null;
-  /** new_customers: first order of a signed-in customer; sent in the welcome email. */
-  audience?: 'all' | 'new_customers' }
+  /** new_customers: first order, sent in the welcome email. reviewers: emailed after a review, once per customer. */
+  audience?: 'all' | 'new_customers' | 'reviewers' }
 export interface CouponTier { min_order: string; value: string }
 export interface AdminUser { id: number; name: string; email: string; role: Role; is_active: number | boolean; last_login_at: string | null; created_at: string; pos_country?: string | null }
 

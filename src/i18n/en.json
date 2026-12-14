@@ -699,5 +699,8 @@
   "من يستخدمه": "Who can use it",
   "كل العملاء": "All customers",
   "العملاء الجدد (يُرسل عند التسجيل)": "New customers (emailed on sign-up)",
-  "يُرسل الكود في رسالة الترحيب لكل من يسجّل حساباً جديداً، ويُستخدم لأول طلب فقط وبعد تسجيل الدخول.": "The code is sent in the welcome email to everyone who signs up. It works for their first order only, while signed in."
+  "يُرسل الكود في رسالة الترحيب لكل من يسجّل حساباً جديداً، ويُستخدم لأول طلب فقط وبعد تسجيل الدخول.": "The code is sent in the welcome email to everyone who signs up. It works for their first order only, while signed in.",
+  "المراجعون": "Reviewers",
+  "المراجعون (يُرسل بعد كتابة رأي)": "Reviewers (emailed after a review)",
+  "يُرسل الكود بالبريد لكل عميل يكتب رأياً في كتاب، مرة واحدة لكل عميل. يستخدمه هو فقط ومرة واحدة. ما دام فعالاً يحل محل خصم 5% التلقائي للمراجعات.": "The code is emailed to each customer who reviews a book, once per customer. Only they can use it, once. While active, it replaces the automatic 5% review reward."
 }
