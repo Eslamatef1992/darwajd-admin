@@ -50,14 +50,13 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t('إعدادات المتجر')} actions={<Button loading={save.isPending} onClick={() => save.mutate()}>{t('حفظ الإعدادات')}</Button>} />
+      <PageHeader title={t('إعدادات المتجر')} actions={<Button loading={save.isPending} onClick={() => (f.governorates.some((g) => !String(f.governorate_fees?.[g.name] ?? '').trim()) ? toast(t('اكتب رسوم التوصيل لكل محافظة قبل الحفظ'), 'error') : save.mutate())}>{t('حفظ الإعدادات')}</Button>} />
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <div className="stack">
           <Card title={t('المتجر والتوصيل')} pad>
             <div className="grid-2">
               <Field label={t('اسم المتجر')}><Input value={f.store_name} onChange={(e) => set('store_name', e.target.value)} /></Field>
               <Field label={t('رقم واتساب')}><Input ltr value={f.whatsapp_number} onChange={(e) => set('whatsapp_number', e.target.value)} placeholder="+965" /></Field>
-              <Field label={t('رسوم التوصيل (د.ك)')}><Input ltr inputMode="decimal" value={f.delivery_fee} onChange={(e) => set('delivery_fee', e.target.value)} /></Field>
               <Field label={t('توصيل مجاني للطلبات من (د.ك)')}><Input ltr inputMode="decimal" value={f.free_shipping_threshold} onChange={(e) => set('free_shipping_threshold', e.target.value)} /></Field>
               <Field label={t('حساب إنستغرام')}><Input ltr value={f.instagram_url} onChange={(e) => set('instagram_url', e.target.value)} /></Field>
               <Field label={t('حد المخزون المنخفض الافتراضي')}><Input ltr inputMode="numeric" value={String(f.default_low_stock_threshold)} onChange={(e) => set('default_low_stock_threshold', Number(e.target.value.replace(/\D/g, '')))} /></Field>
@@ -95,7 +94,7 @@ export function SettingsPage() {
         </div>
         <Card title={t('مناطق ورسوم التوصيل في الكويت')} pad>
           <div className="stack">
-            <span className="small muted">{t('رسوم المنطقة تُستخدم أولاً، ثم رسوم المحافظة، ثم رسوم التوصيل العامة ({0}). اترك الحقل فارغاً ليأخذ الرسوم الأعم.', kwd(f.delivery_fee))}</span>
+            <span className="small muted">{t('لكل محافظة رسوم توصيل، ويمكن تحديد رسوم مختلفة لأي منطقة. اترك رسوم المنطقة فارغة لتأخذ رسوم محافظتها.')}</span>
             {f.governorates.map((g) => {
               const builtIn = kuwaitGovernorates.find((k) => k.ar === g.name)?.areas.map(([ar]) => ar) ?? [];
               const extra = (areas[g.name] ?? '').split(/[،,\n]/).map((s) => s.trim()).filter(Boolean);
@@ -108,17 +107,17 @@ export function SettingsPage() {
                   <summary>
                     <strong>{isEn ? governorateEn(g.name) : g.name}</strong>
                     <span className="small muted">{t('{0} منطقة', all.length)}{custom > 0 && t(' · {0} برسوم خاصة', custom)}</span>
-                    <span className="num small">{kwd(govFee !== '' ? govFee : f.delivery_fee)}</span>
+                    {govFee !== '' ? <span className="num small">{kwd(govFee)}</span> : <span className="small" style={{ color: 'var(--red)' }}>{t('حدد الرسوم')}</span>}
                   </summary>
                   <div className="stack" style={{ paddingTop: 12 }}>
                     <Field label={t('رسوم التوصيل لمحافظة {0} (د.ك)', isEn ? governorateEn(g.name) : g.name)}>
-                      <Input ltr inputMode="decimal" value={govFee} placeholder={f.delivery_fee} onChange={(e) => setFees('governorate_fees', g.name, e.target.value)} />
+                      <Input ltr inputMode="decimal" value={govFee} invalid={govFee === ''} placeholder="0.000" onChange={(e) => setFees('governorate_fees', g.name, e.target.value)} />
                     </Field>
                     <div className="fee-grid">
                       {all.map((a) => (
                         <label key={a} className="fee-row">
                           <span>{isEn ? areaEn(a) : a}</span>
-                          <Input ltr inputMode="decimal" value={f.area_fees?.[a] ?? ''} placeholder={govFee !== '' ? govFee : f.delivery_fee} onChange={(e) => setFees('area_fees', a, e.target.value)} aria-label={t('رسوم توصيل {0}', a)} />
+                          <Input ltr inputMode="decimal" value={f.area_fees?.[a] ?? ''} placeholder={govFee} onChange={(e) => setFees('area_fees', a, e.target.value)} aria-label={t('رسوم توصيل {0}', a)} />
                         </label>
                       ))}
                     </div>

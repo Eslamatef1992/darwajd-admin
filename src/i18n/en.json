@@ -652,7 +652,6 @@
   "ادفع المبلغ على جهاز الدفع أولاً، ثم أدخل رقم المرجع من إيصال الجهاز.": "Charge the amount on the payment terminal first, then enter the reference number from the terminal's slip.",
   "رقم مرجع جهاز الدفع": "Payment terminal reference",
   "مناطق ورسوم التوصيل في الكويت": "Kuwait delivery areas and fees",
-  "رسوم المنطقة تُستخدم أولاً، ثم رسوم المحافظة، ثم رسوم التوصيل العامة ({0}). اترك الحقل فارغاً ليأخذ الرسوم الأعم.": "An area's own fee is used first, then its governorate's fee, then the general delivery fee ({0}). Leave a field empty to use the wider fee.",
   "{0} منطقة": "{0} areas",
   " · {0} برسوم خاصة": " · {0} with their own fee",
   "رسوم التوصيل لمحافظة {0} (د.ك)": "{0} governorate delivery fee (KWD)",
@@ -663,5 +662,8 @@
   "خصم حسب قيمة الطلب (شرائح)": "Discount by order total (tiers)",
   "تُطبَّق أعلى شريحة يصل إليها مجموع الطلب.": "The highest tier the order total reaches applies.",
   "عند طلب من (د.ك)": "Order from (KWD)",
-  "إضافة شريحة": "Add tier"
+  "إضافة شريحة": "Add tier",
+  "لكل محافظة رسوم توصيل، ويمكن تحديد رسوم مختلفة لأي منطقة. اترك رسوم المنطقة فارغة لتأخذ رسوم محافظتها.": "Each governorate has a delivery fee, and any area can have a different one. Leave an area's fee empty to use its governorate's fee.",
+  "حدد الرسوم": "Set a fee",
+  "اكتب رسوم التوصيل لكل محافظة قبل الحفظ": "Enter a delivery fee for every governorate before saving"
 }
