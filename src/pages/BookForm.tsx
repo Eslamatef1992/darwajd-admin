@@ -196,7 +196,7 @@ export function BookFormPage() {
               <Field label={t('الاقتباس بالعربية')}><Textarea rows={3} value={form.quote_ar} onChange={(e) => set('quote_ar', e.target.value)} placeholder={t('سطر قصير من الكتاب')} /></Field>
               <Field label={t('الاقتباس بالإنجليزية')}><Textarea rows={2} dir="ltr" value={form.quote_en} onChange={(e) => set('quote_en', e.target.value)} /></Field>
               <Field label={t('صورة البنر')} hint={t('اختياري. بدونها تظهر صورة الغلاف مائلة كما في التصميم.')}>
-                <ImageUpload value={form.quote_image_url} onChange={(u) => set('quote_image_url', u)} label={t('رفع صورة البنر')} />
+                <div style={{ maxWidth: 240 }}><ImageUpload value={form.quote_image_url} onChange={(u) => set('quote_image_url', u)} label={t('رفع صورة البنر')} /></div>
               </Field>
             </div>
           </Card>
