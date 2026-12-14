@@ -694,5 +694,10 @@
   "بريد استلام رسائل تواصل معنا": "Email for Contact us messages",
   "تصل كل رسالة إلى هذا البريد وتظهر أيضاً في صفحة الرسائل. لأكثر من بريد افصل بينها بفاصلة.": "Every message is sent to this email and also appears on the Messages page. Separate several emails with commas.",
   "كل الدول": "All countries",
-  "رسائل تواصل معنا الجديدة": "New Contact us messages"
+  "رسائل تواصل معنا الجديدة": "New Contact us messages",
+  "عملاء جدد": "New customers",
+  "من يستخدمه": "Who can use it",
+  "كل العملاء": "All customers",
+  "العملاء الجدد (يُرسل عند التسجيل)": "New customers (emailed on sign-up)",
+  "يُرسل الكود في رسالة الترحيب لكل من يسجّل حساباً جديداً، ويُستخدم لأول طلب فقط وبعد تسجيل الدخول.": "The code is sent in the welcome email to everyone who signs up. It works for their first order only, while signed in."
 }

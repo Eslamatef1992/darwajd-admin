@@ -43,7 +43,9 @@ export interface StockMovement { id: number; change: number; stock_after: number
 export interface Customer { id: number; name: string | null; email: string | null; phone: string | null; is_guest: number | boolean; created_at: string; order_count?: number; total_spent?: string }
 export interface Coupon { id: number; code: string; type: 'percent' | 'fixed'; value: string; min_order: string; usage_limit: number | null; used_count: number; starts_at: string | null; ends_at: string | null; is_active: number | boolean; state?: 'active' | 'inactive' | 'expired' | 'used_up' | 'scheduled';
   /** Spend tiers: the highest tier the order reaches applies. Null for a single-value coupon. */
-  tiers?: CouponTier[] | null }
+  tiers?: CouponTier[] | null;
+  /** new_customers: first order of a signed-in customer; sent in the welcome email. */
+  audience?: 'all' | 'new_customers' }
 export interface CouponTier { min_order: string; value: string }
 export interface AdminUser { id: number; name: string; email: string; role: Role; is_active: number | boolean; last_login_at: string | null; created_at: string; pos_country?: string | null }
 
