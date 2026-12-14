@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, type Page } from '../api/client';
+import { messageType, type ContactMessage } from './Messages';
 import type { OrderStatus } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { BookCover, Card, Empty, PageHeader, Pill } from '../components/ui';
@@ -26,6 +27,7 @@ function Delta({ now, before }: { now: number; before: number }) {
 export function DashboardPage() {
   const { user } = useAuth();
   const nav = useNavigate();
+  const messages = useQuery({ queryKey: ['contact-messages', 'dashboard'], queryFn: () => api<Page<ContactMessage>>('/admin/contact-messages', { query: { status: 'new', pageSize: 5 } }), refetchInterval: 60_000 });
   const { data, isLoading } = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Dashboard>('/admin/dashboard'), refetchInterval: 60_000 });
 
   const toShip = (data?.orders_by_status.paid ?? 0) + (data?.orders_by_status.processing ?? 0);
@@ -143,6 +145,23 @@ export function DashboardPage() {
           )}
         </Card>
       </div>
+
+      <Card title={<>{t('رسائل تواصل معنا الجديدة')} {!!messages.data?.total && <span className="count num">{messages.data.total}</span>}</>} actions={<Link to="/messages" className="small">{t('الكل')}</Link>}>
+        {messages.data && !messages.data.total ? <Empty title={t('لا توجد رسائل جديدة')} /> : (
+          <table className="table">
+            <tbody>
+              {messages.data?.data.map((m) => (
+                <tr key={m.id} className="clickable" onClick={() => nav('/messages')}>
+                  <td style={{ width: 110 }}><Pill tone={m.type === 'publish' ? 'blue' : m.type === 'request' ? 'amber' : 'gray'}>{messageType[m.type]}</Pill></td>
+                  <td style={{ fontWeight: 500 }}>{m.name}<div className="small muted num">{m.phone ?? m.email}</div></td>
+                  <td className="small" style={{ maxWidth: 420, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.message}</td>
+                  <td className="small muted">{dateTime(m.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
     </>
   );
 }

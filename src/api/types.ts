@@ -7,7 +7,7 @@ export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'partia
 export interface OrderRow {
   id: number; number: string; channel: 'web' | 'pos'; status: OrderStatus; payment_status: PaymentStatus;
   payment_method: string | null; total: string; customer_name: string | null; customer_phone: string | null;
-  created_at: string; item_count: number; currency?: string;
+  created_at: string; item_count: number; currency?: string; country?: string;
 }
 export interface OrderItem { id: number; book_id: number | null; title: string; unit_price: string; quantity: number; line_discount: string; line_total: string; returned_quantity: number; cover_url?: string | null; isbn?: string | null }
 export interface Payment { id: number; provider: 'tap' | 'upayments' | 'cash' | 'card_terminal'; method: string | null; amount: string; cash_given: string | null; status: string; track_id: string | null; payment_id: string | null; reference: string | null; created_at: string }

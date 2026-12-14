@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, qs, tokenStore, type Page } from '../api/client';
 import type { OrderRow, OrderStatus } from '../api/types';
 import { Button, Card, Empty, Input, PageHeader, Pagination, Pill, Select, SkeletonRows } from '../components/ui';
-import { dateTime, money, orderStatus, paymentMethod, paymentStatus } from '../lib/format';
+import { dateTime, gccCodes, gccCountries, money, orderStatus, paymentMethod, paymentStatus, type GccCountry } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
 import { t } from '../i18n';
 
@@ -18,6 +18,7 @@ export function OrdersPage() {
   const filters = {
     status: params.get('status') ?? '',
     channel: params.get('channel') ?? '',
+    country: params.get('country') ?? '',
     payment_method: params.get('payment_method') ?? '',
     from: params.get('from') ?? '',
     to: params.get('to') ?? '',
@@ -41,7 +42,7 @@ export function OrdersPage() {
     queryFn: () => api<Page<OrderRow>>('/admin/orders', { query: filters }),
     placeholderData: keepPreviousData,
   });
-  const filtered = Boolean(filters.search || filters.channel || filters.payment_method || filters.from || filters.to);
+  const filtered = Boolean(filters.search || filters.channel || filters.country || filters.payment_method || filters.from || filters.to);
 
   async function exportCsv() {
     const { page: _p, ...rest } = filters;
@@ -74,6 +75,10 @@ export function OrdersPage() {
             <option value="web">{t('الموقع')}</option>
             <option value="pos">{t('المعرض (نقطة البيع)')}</option>
           </Select>
+          <Select value={filters.country} onChange={(e) => set('country', e.target.value)} aria-label={t('الدولة')}>
+            <option value="">{t('كل الدول')}</option>
+            {gccCodes.map((c) => <option key={c} value={c}>{gccCountries[c].name}</option>)}
+          </Select>
           <Select value={filters.payment_method} onChange={(e) => set('payment_method', e.target.value)} aria-label={t('طريقة الدفع')}>
             <option value="">{t('كل طرق الدفع')}</option>
             {['knet', 'cc', 'apple-pay', 'google-pay', 'cash', 'card', 'split'].map((m) => <option key={m} value={m}>{paymentMethod[m]}</option>)}
@@ -84,9 +89,9 @@ export function OrdersPage() {
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th>{t('رقم الطلب')}</th><th>{t('التاريخ')}</th><th>{t('العميل')}</th><th>{t('القناة')}</th><th>{t('الكتب')}</th><th>{t('الدفع')}</th><th>{t('الحالة')}</th><th>{t('الإجمالي')}</th></tr>
+              <tr><th>{t('رقم الطلب')}</th><th>{t('التاريخ')}</th><th>{t('العميل')}</th><th>{t('القناة')}</th><th>{t('الدولة')}</th><th>{t('الكتب')}</th><th>{t('الدفع')}</th><th>{t('الحالة')}</th><th>{t('الإجمالي')}</th></tr>
             </thead>
-            {isLoading ? <SkeletonRows cols={8} /> : (
+            {isLoading ? <SkeletonRows cols={9} /> : (
               <tbody>
                 {data?.data.map((o) => (
                   <tr key={o.id} className="clickable" onClick={() => nav(`/orders/${o.id}`)}>
@@ -94,6 +99,7 @@ export function OrdersPage() {
                     <td className="small">{dateTime(o.created_at)}</td>
                     <td>{o.customer_name ?? '—'}<div className="small muted num">{o.customer_phone}</div></td>
                     <td>{o.channel === 'pos' ? <Pill tone="gray">{t('المعرض')}</Pill> : <Pill tone="blue">{t('الموقع')}</Pill>}</td>
+                    <td>{gccCountries[(o.country ?? 'KW') as GccCountry]?.name ?? o.country}</td>
                     <td className="num">{o.item_count}</td>
                     <td>
                       <Pill tone={paymentStatus[o.payment_status].tone}>{paymentStatus[o.payment_status].label}</Pill>
