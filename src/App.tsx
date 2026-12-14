@@ -17,6 +17,7 @@ import { OrderDetailPage } from './pages/OrderDetail';
 import { OrdersPage } from './pages/Orders';
 import { PaymentsPage } from './pages/Payments';
 import { PosSessionsPage } from './pages/PosSessions';
+import { MessagesPage } from './pages/Messages';
 import { SettingsPage } from './pages/Settings';
 import { ProfilePage, UsersPage } from './pages/Users';
 import { PosApp } from './pos/PosApp';
@@ -55,6 +56,7 @@ export function App() {
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="banners" element={<BannersPage />} />
         <Route path="customers" element={<CustomersPage />} />
+        <Route path="messages" element={<MessagesPage />} />
         <Route path="customers/:id" element={<CustomerDetailPage />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="pos-sessions" element={<Guard roles={adminOnly}><PosSessionsPage /></Guard>} />

@@ -45,7 +45,7 @@ export interface Coupon { id: number; code: string; type: 'percent' | 'fixed'; v
 export interface AdminUser { id: number; name: string; email: string; role: Role; is_active: number | boolean; last_login_at: string | null; created_at: string; pos_country?: string | null }
 
 export interface Settings {
-  store_name: string; delivery_fee: string; free_shipping_threshold: string; whatsapp_number: string; instagram_url: string;
+  store_name: string; delivery_fee: string; free_shipping_threshold: string; whatsapp_number: string; instagram_url: string; contact_email?: string;
   default_low_stock_threshold: number; pos_cash_difference_threshold: string; pos_return_days: number;
   governorates: { name: string; areas: string[] }[];
   governorate_fees?: Record<string, string>;

@@ -14,6 +14,7 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const counts = useQuery({ queryKey: ['orders', 'counts'], queryFn: () => api<Record<string, number>>('/admin/orders/counts'), refetchInterval: 60_000 });
   const toShip = (counts.data?.paid ?? 0) + (counts.data?.processing ?? 0);
+  const unread = useQuery({ queryKey: ['contact-messages', 'new-count'], queryFn: () => api<{ total: number }>('/admin/contact-messages', { query: { status: 'new', pageSize: 1 } }), refetchInterval: 60_000, enabled: can('editor') });
 
   const groups: { title: string; items: Item[] }[] = [
     { title: t('نظرة عامة'), items: [{ to: '/', label: t('لوحة المعلومات') }] },
@@ -29,7 +30,7 @@ export function Layout() {
       { to: '/categories', label: t('الرفوف') },
       { to: '/banners', label: t('البنرات') },
     ] },
-    { title: t('العملاء'), items: [{ to: '/customers', label: t('العملاء') }] },
+    { title: t('العملاء'), items: [{ to: '/customers', label: t('العملاء') }, { to: '/messages', label: t('رسائل تواصل معنا'), badge: unread.data?.total || undefined }] },
     { title: t('الإعدادات'), items: [
       { to: '/settings', label: t('إعدادات المتجر'), admin: true },
       { to: '/users', label: t('المستخدمون والصلاحيات'), admin: true },

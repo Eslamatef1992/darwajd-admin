@@ -56,6 +56,7 @@ export function SettingsPage() {
           <Card title={t('المتجر والتوصيل')} pad>
             <div className="grid-2">
               <Field label={t('اسم المتجر')}><Input value={f.store_name} onChange={(e) => set('store_name', e.target.value)} /></Field>
+              <Field label={t('بريد استلام رسائل تواصل معنا')} hint={t('تصل كل رسالة إلى هذا البريد وتظهر أيضاً في صفحة الرسائل. لأكثر من بريد افصل بينها بفاصلة.')}><Input ltr type="text" value={f.contact_email ?? ''} onChange={(e) => set('contact_email', e.target.value)} placeholder="name@example.com" /></Field>
               <Field label={t('رقم واتساب')}><Input ltr value={f.whatsapp_number} onChange={(e) => set('whatsapp_number', e.target.value)} placeholder="+965" /></Field>
               <Field label={t('توصيل مجاني للطلبات من (د.ك)')}><Input ltr inputMode="decimal" value={f.free_shipping_threshold} onChange={(e) => set('free_shipping_threshold', e.target.value)} /></Field>
               <Field label={t('حساب إنستغرام')}><Input ltr value={f.instagram_url} onChange={(e) => set('instagram_url', e.target.value)} /></Field>
