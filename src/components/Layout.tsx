@@ -30,7 +30,7 @@ export function Layout() {
       { to: '/categories', label: t('الرفوف') },
       { to: '/banners', label: t('البنرات') },
     ] },
-    { title: t('العملاء'), items: [{ to: '/customers', label: t('العملاء') }, { to: '/messages', label: t('رسائل تواصل معنا'), badge: unread.data?.total || undefined }] },
+    { title: t('العملاء'), items: [{ to: '/customers', label: t('العملاء') }, { to: '/messages', label: t('رسائل تواصل معنا'), badge: unread.data?.total || undefined }, { to: '/reviews', label: t('آراء القرّاء') }] },
     { title: t('الإعدادات'), items: [
       { to: '/settings', label: t('إعدادات المتجر'), admin: true },
       { to: '/users', label: t('المستخدمون والصلاحيات'), admin: true },
