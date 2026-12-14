@@ -658,5 +658,10 @@
   "رسوم التوصيل لمحافظة {0} (د.ك)": "{0} governorate delivery fee (KWD)",
   "رسوم توصيل {0}": "{0} delivery fee",
   "مناطق إضافية غير موجودة في القائمة": "Extra areas not in the list",
-  "اكتبها مفصولة بفاصلة، ثم احفظ لتظهر هنا وفي الموقع.": "Separate them with commas, then save to show them here and on the website."
+  "اكتبها مفصولة بفاصلة، ثم احفظ لتظهر هنا وفي الموقع.": "Separate them with commas, then save to show them here and on the website.",
+  "{0} عند {1}": "{0} from {1}",
+  "خصم حسب قيمة الطلب (شرائح)": "Discount by order total (tiers)",
+  "تُطبَّق أعلى شريحة يصل إليها مجموع الطلب.": "The highest tier the order total reaches applies.",
+  "عند طلب من (د.ك)": "Order from (KWD)",
+  "إضافة شريحة": "Add tier"
 }

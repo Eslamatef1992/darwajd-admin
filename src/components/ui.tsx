@@ -12,10 +12,10 @@ export function Button({ variant = 'primary', size, loading, block, className = 
   );
 }
 
-export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: string; children: ReactNode; htmlFor?: string }) {
+export function Field({ label, hint, error, children, htmlFor }: { label?: string; hint?: ReactNode; error?: string; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="field">
-      <label htmlFor={htmlFor}>{label}</label>
+      {label && <label htmlFor={htmlFor}>{label}</label>}
       {children}
       {error ? <span className="error" role="alert">{error}</span> : hint ? <span className="hint">{hint}</span> : null}
     </div>
