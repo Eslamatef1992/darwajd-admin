@@ -7,11 +7,12 @@ import { useAuth } from '../auth/AuthContext';
 import { BookCover, Button, Card, Empty, Input, PageHeader, Pagination, Pill, Select, SkeletonRows } from '../components/ui';
 import { effectivePrice, kwd } from '../lib/format';
 import { useDebounced } from '../lib/useDebounced';
+import { t } from '../i18n';
 
 export function StockPill({ stock, threshold }: { stock: number; threshold: number }) {
-  if (stock <= 0) return <Pill tone="red">نفدت{stock < 0 ? <span className="num"> ({stock})</span> : null}</Pill>;
-  if (stock <= threshold) return <Pill tone="amber"><span className="num">{stock}</span> منخفض</Pill>;
-  return <Pill tone="green"><span className="num">{stock}</span> متوفر</Pill>;
+  if (stock <= 0) return <Pill tone="red">{t('نفدت')}{stock < 0 ? <span className="num"> ({stock})</span> : null}</Pill>;
+  if (stock <= threshold) return <Pill tone="amber"><span className="num">{stock}</span> {t('منخفض')}</Pill>;
+  return <Pill tone="green"><span className="num">{stock}</span> {t('متوفر')}</Pill>;
 }
 
 export function BooksPage() {
@@ -39,28 +40,28 @@ export function BooksPage() {
 
   return (
     <>
-      <PageHeader title="الكتب والمخزون" sub={data ? <span><span className="num">{data.total}</span> كتاب</span> : undefined}
-        actions={can('editor') && <Button onClick={() => nav('/books/new')}>إضافة كتاب</Button>} />
+      <PageHeader title={t('الكتب والمخزون')} sub={data ? <span><span className="num">{data.total}</span> {t('كتاب')}</span> : undefined}
+        actions={can('editor') && <Button onClick={() => nav('/books/new')}>{t('إضافة كتاب')}</Button>} />
       <Card>
         <div className="toolbar">
-          <Input className="search" placeholder="ابحث بالعنوان أو المؤلف أو ISBN" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="بحث" />
-          <Select value={f.category_id} onChange={(e) => set('category_id', e.target.value)} aria-label="الرف">
-            <option value="">كل الرفوف</option>
+          <Input className="search" placeholder={t('ابحث بالعنوان أو المؤلف أو ISBN')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t('بحث')} />
+          <Select value={f.category_id} onChange={(e) => set('category_id', e.target.value)} aria-label={t('الرف')}>
+            <option value="">{t('كل الرفوف')}</option>
             {cats.data?.data.map((c) => <option key={c.id} value={c.id}>{c.name_ar}</option>)}
           </Select>
-          <Select value={f.status} onChange={(e) => set('status', e.target.value)} aria-label="الحالة">
-            <option value="">كل الحالات</option><option value="published">منشور</option><option value="draft">مسودة</option>
+          <Select value={f.status} onChange={(e) => set('status', e.target.value)} aria-label={t('الحالة')}>
+            <option value="">{t('كل الحالات')}</option><option value="published">{t('منشور')}</option><option value="draft">{t('مسودة')}</option>
           </Select>
-          <Select value={f.stock} onChange={(e) => set('stock', e.target.value)} aria-label="المخزون">
-            <option value="">كل المخزون</option><option value="in">متوفر</option><option value="low">منخفض</option><option value="out">نفد</option>
+          <Select value={f.stock} onChange={(e) => set('stock', e.target.value)} aria-label={t('المخزون')}>
+            <option value="">{t('كل المخزون')}</option><option value="in">{t('متوفر')}</option><option value="low">{t('منخفض')}</option><option value="out">{t('نفد')}</option>
           </Select>
-          <Select value={f.sort} onChange={(e) => set('sort', e.target.value)} aria-label="الترتيب">
-            <option value="newest">الأحدث</option><option value="title">العنوان</option><option value="stock">الأقل مخزوناً</option><option value="price">السعر</option>
+          <Select value={f.sort} onChange={(e) => set('sort', e.target.value)} aria-label={t('الترتيب')}>
+            <option value="newest">{t('الأحدث')}</option><option value="title">{t('العنوان')}</option><option value="stock">{t('الأقل مخزوناً')}</option><option value="price">{t('السعر')}</option>
           </Select>
         </div>
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th /><th>الكتاب</th><th>الرف</th><th>ISBN</th><th>السعر</th><th>المخزون</th><th>الحالة</th></tr></thead>
+            <thead><tr><th /><th>{t('الكتاب')}</th><th>{t('الرف')}</th><th>ISBN</th><th>{t('السعر')}</th><th>{t('المخزون')}</th><th>{t('الحالة')}</th></tr></thead>
             {isLoading ? <SkeletonRows cols={7} /> : (
               <tbody>
                 {data?.data.map((b) => (
@@ -73,15 +74,15 @@ export function BooksPage() {
                       {effectivePrice(b) !== b.price ? <>{kwd(b.sale_price)}<div className="small muted" style={{ textDecoration: 'line-through' }}>{kwd(b.price)}</div></> : kwd(b.price)}
                     </td>
                     <td><StockPill stock={b.stock} threshold={b.low_stock_threshold} /></td>
-                    <td>{b.status === 'published' ? <Pill tone="green">منشور</Pill> : <Pill tone="gray">مسودة</Pill>}</td>
+                    <td>{b.status === 'published' ? <Pill tone="green">{t('منشور')}</Pill> : <Pill tone="gray">{t('مسودة')}</Pill>}</td>
                   </tr>
                 ))}
               </tbody>
             )}
           </table>
           {data?.total === 0 && (
-            <Empty title={filtered ? 'لا توجد كتب مطابقة' : 'لم تُضف كتب بعد'}>
-              {filtered ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({}); }}>مسح الفلاتر</Button> : <Link to="/books/new">أضف أول كتاب</Link>}
+            <Empty title={filtered ? t('لا توجد كتب مطابقة') : t('لم تُضف كتب بعد')}>
+              {filtered ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({}); }}>{t('مسح الفلاتر')}</Button> : <Link to="/books/new">{t('أضف أول كتاب')}</Link>}
             </Empty>
           )}
         </div>

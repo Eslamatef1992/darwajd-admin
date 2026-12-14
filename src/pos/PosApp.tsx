@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom';
 import { api, ApiError, type Page } from '../api/client';
 import type { Book, Category, OrderDetail, OrderRow, PosSession, Settings } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { BookCover, Button, Empty, Field, Input, Modal, Pill, Textarea, useToast } from '../components/ui';
-import { effectivePrice, fromFils, kwd, orderStatus, timeOnly, toFils } from '../lib/format';
+import { BookCover, Button, Empty, Field, Input, Modal, Pill, Select, Textarea, LangToggle, useToast } from '../components/ui';
+import { countryUnitFils, currencyUnit, fromFils, gccCodes, gccCountries, money, orderStatus, timeOnly, toFils, zeroFor, type GccCountry } from '../lib/format';
 import { enqueue, fetchCatalogue, getQueue, isNetworkError, loadCatalogue, newClientId, saveCatalogue, syncQueue, type QueuedSale, type SalePayload } from './offline';
 import { PaymentModal } from './PaymentModal';
 import { printReceipt, Receipt } from './Receipt';
 import './pos.css';
+import { t } from '../i18n';
 
 /* ---------- Connection + queue state ---------- */
 
@@ -45,6 +46,12 @@ function useConnection() {
   return { online, setOnline, queue, justSynced, sync };
 }
 
+/* ---------- Session currency ---------- */
+
+/** The open session's country, currency and rate. Every amount in the POS is in this currency. */
+const pos = { country: 'KW' as string, currency: 'KWD', rate: 1 };
+const fmt = (v: string | number | null | undefined, withUnit = true) => money(v, pos.currency, withUnit);
+
 /* ---------- App ---------- */
 
 export function PosApp() {
@@ -54,24 +61,26 @@ export function PosApp() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api<Settings>('/admin/settings') });
   const [closing, setClosing] = useState(false);
   const s = session.data?.session ?? null;
+  pos.country = s?.country ?? 'KW'; pos.currency = s?.currency ?? 'KWD'; pos.rate = Number(s?.fx_rate ?? 1) || 1;
 
   return (
     <div className="pos">
       <header className="pos-bar">
         <img src="/favicon.svg" width="32" height="32" alt="" />
-        <span className="brand-name" style={{ fontFamily: 'var(--font-display)', color: 'var(--cream-200)' }}>دار وجد</span>
-        {s && <span className="small" style={{ color: 'var(--paper-200)' }}>{s.location} · فُتحت {timeOnly(s.opened_at)}</span>}
+        <span className="brand-name" style={{ fontFamily: 'var(--font-display)', color: 'var(--cream-200)' }}>{t('دار وجد')}</span>
+        {s && <span className="small" style={{ color: 'var(--paper-200)' }}>{s.location} · {gccCountries[(s.country ?? 'KW') as GccCountry]?.name} ({s.currency ?? 'KWD'}) {t('· فُتحت')} {timeOnly(s.opened_at)}</span>}
         <span className="spacer" />
         <span className="small" style={{ color: 'var(--paper-200)' }}>{user?.name}</span>
-        {user?.role !== 'sales' && <Link to="/" className="btn btn-outline btn-sm">لوحة التحكم</Link>}
-        {s && !closing && <Button variant="accent" size="sm" onClick={() => setClosing(true)}>إغلاق الجلسة</Button>}
-        <Button variant="outline" size="sm" onClick={logout}>خروج</Button>
+        {user?.role !== 'sales' && <Link to="/" className="btn btn-outline btn-sm">{t('لوحة التحكم')}</Link>}
+        {s && !closing && <Button variant="accent" size="sm" onClick={() => setClosing(true)}>{t('إغلاق الجلسة')}</Button>}
+        <LangToggle variant="outline" />
+        <Button variant="outline" size="sm" onClick={logout}>{t('خروج')}</Button>
       </header>
       <ConnectionBanner online={conn.online} queue={conn.queue} justSynced={conn.justSynced} onRetry={conn.sync} />
       {session.isLoading ? (
         <div className="pos-center"><span className="spinner" /></div>
       ) : session.error && !s ? (
-        <div className="pos-center"><div className="banner red">تعذر تحميل الجلسة. تحقق من الاتصال ثم <Button variant="ghost" size="sm" onClick={() => session.refetch()}>أعد المحاولة</Button></div></div>
+        <div className="pos-center"><div className="banner red">{t('تعذر تحميل الجلسة. تحقق من الاتصال ثم')} <Button variant="ghost" size="sm" onClick={() => session.refetch()}>{t('أعد المحاولة')}</Button></div></div>
       ) : !s ? (
         <OpenSession />
       ) : closing ? (
@@ -86,16 +95,16 @@ export function PosApp() {
 function ConnectionBanner({ online, queue, justSynced, onRetry }: { online: boolean; queue: QueuedSale[]; justSynced: number; onRetry: () => void }) {
   const failed = queue.filter((q) => q.error);
   if (!online) {
-    return <div className="pos-banner banner amber" style={{ borderRadius: 0 }}><strong>لا يوجد اتصال بالإنترنت.</strong> يمكنك متابعة البيع، وستُرسل المبيعات تلقائياً عند عودة الاتصال.{queue.length > 0 && <> بانتظار المزامنة: <span className="num">{queue.length}</span></>}</div>;
+    return <div className="pos-banner banner amber" style={{ borderRadius: 0 }}><strong>{t('لا يوجد اتصال بالإنترنت.')}</strong> {t('يمكنك متابعة البيع، وستُرسل المبيعات تلقائياً عند عودة الاتصال.')}{queue.length > 0 && <> {t('بانتظار المزامنة:')} <span className="num">{queue.length}</span></>}</div>;
   }
   if (failed.length) {
-    return <div className="pos-banner banner red" style={{ borderRadius: 0 }}>تعذر حفظ <span className="num">{failed.length}</span> من مبيعات وضع عدم الاتصال: {failed[0].error} <Button size="sm" variant="ghost" onClick={onRetry}>إعادة المحاولة</Button></div>;
+    return <div className="pos-banner banner red" style={{ borderRadius: 0 }}>{t('تعذر حفظ')} <span className="num">{failed.length}</span> {t('من مبيعات وضع عدم الاتصال:')} {failed[0].error} <Button size="sm" variant="ghost" onClick={onRetry}>{t('إعادة المحاولة')}</Button></div>;
   }
   if (queue.length) {
-    return <div className="pos-banner banner blue" style={{ borderRadius: 0 }}><span className="spinner" /> جارٍ مزامنة <span className="num">{queue.length}</span> عملية بيع… <Button size="sm" variant="ghost" onClick={onRetry}>مزامنة الآن</Button></div>;
+    return <div className="pos-banner banner blue" style={{ borderRadius: 0 }}><span className="spinner" /> {t('جارٍ مزامنة')} <span className="num">{queue.length}</span> {t('عملية بيع…')} <Button size="sm" variant="ghost" onClick={onRetry}>{t('مزامنة الآن')}</Button></div>;
   }
   if (justSynced) {
-    return <div className="pos-banner banner green" style={{ borderRadius: 0 }}>تمت مزامنة <span className="num">{justSynced}</span> عملية بيع بنجاح.</div>;
+    return <div className="pos-banner banner green" style={{ borderRadius: 0 }}>{t('تمت مزامنة')} <span className="num">{justSynced}</span> {t('عملية بيع بنجاح.')}</div>;
   }
   return <div />;
 }
@@ -104,22 +113,32 @@ function ConnectionBanner({ online, queue, justSynced, onRetry }: { online: bool
 
 function OpenSession() {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  const locked = user?.role === 'sales' && user.pos_country ? (user.pos_country as GccCountry) : null;
   const [location, setLocation] = useState(localStorage.getItem('darwajd.pos.location') ?? '');
+  const [country, setCountry] = useState<GccCountry>(locked ?? (user?.pos_country as GccCountry) ?? (localStorage.getItem('darwajd.pos.country') as GccCountry) ?? 'KW');
   const [float, setFloat] = useState('');
+  const c = locked ?? (gccCodes.includes(country) ? country : 'KW');
+  const cur = gccCountries[c].currency;
   const m = useMutation({
-    mutationFn: () => api<PosSession>('/admin/pos/sessions', { body: { location, opening_float: float || '0' } }),
-    onSuccess: () => { localStorage.setItem('darwajd.pos.location', location); qc.invalidateQueries({ queryKey: ['pos', 'session'] }); },
+    mutationFn: () => api<PosSession>('/admin/pos/sessions', { body: { location, country: c, opening_float: float || '0' } }),
+    onSuccess: () => { localStorage.setItem('darwajd.pos.location', location); localStorage.setItem('darwajd.pos.country', c); qc.invalidateQueries({ queryKey: ['pos', 'session'] }); },
     onError: (e: ApiError) => { if (e.code === 'session_already_open') qc.invalidateQueries({ queryKey: ['pos', 'session'] }); },
   });
   return (
     <div className="pos-center">
       <form className="card card-pad pos-panel stack" onSubmit={(e: FormEvent) => { e.preventDefault(); m.mutate(); }}>
-        <h1>فتح جلسة بيع</h1>
-        <p className="muted" style={{ margin: 0 }}>اختر المعرض وأدخل النقد الموجود في الصندوق قبل البدء.</p>
-        {m.error && <div className="banner red">{(m.error as ApiError).message}</div>}
-        <Field label="المعرض أو الموقع"><Input className="pos-search" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="مثال: معرض الكويت الدولي للكتاب" autoFocus /></Field>
-        <Field label="النقد الافتتاحي في الصندوق (د.ك)"><Input ltr className="pos-search" inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value)} placeholder="0.000" /></Field>
-        <Button type="submit" size="lg" loading={m.isPending} disabled={!location.trim()}>فتح الجلسة وبدء البيع</Button>
+        <h1>{t('فتح جلسة بيع')}</h1>
+        <p className="muted" style={{ margin: 0 }}>{t('اختر المعرض وأدخل النقد الموجود في الصندوق قبل البدء.')}</p>
+        {m.error && <div className="banner red">{(m.error as ApiError).code === 'missing_rate' ? t('لم يُحدَّد سعر صرف {0} في الإعدادات. اطلب من المدير إضافته.', cur) : (m.error as ApiError).message}</div>}
+        <Field label={t('المعرض أو الموقع')}><Input className="pos-search" value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t('مثال: معرض الكويت الدولي للكتاب')} autoFocus /></Field>
+        <Field label={t('دولة البيع')} hint={locked ? t('حدّد المدير دولة البيع لحسابك.') : t('تظهر أسعار هذه الدولة ويكون البيع والصندوق بعملتها.')}>
+          <Select className="pos-search" value={c} disabled={!!locked} onChange={(e) => setCountry(e.target.value as GccCountry)}>
+            {gccCodes.map((code) => <option key={code} value={code}>{gccCountries[code].name} ({gccCountries[code].currency})</option>)}
+          </Select>
+        </Field>
+        <Field label={t('النقد الافتتاحي في الصندوق ({0})', currencyUnit(cur))}><Input ltr className="pos-search" inputMode="decimal" value={float} onChange={(e) => setFloat(e.target.value)} placeholder={zeroFor(cur)} /></Field>
+        <Button type="submit" size="lg" loading={m.isPending} disabled={!location.trim()}>{t('فتح الجلسة وبدء البيع')}</Button>
       </form>
     </div>
   );
@@ -128,7 +147,7 @@ function OpenSession() {
 /* ---------- Sell ---------- */
 
 interface CartLine { book: Book; quantity: number; discountFils: number }
-const unitFils = (b: Book) => toFils(effectivePrice(b));
+const unitFils = (b: Book) => countryUnitFils(b, pos.country, pos.rate);
 
 function SellScreen({ session, settings, onOffline }: { session: PosSession; settings?: Settings; onOffline: () => void }) {
   const qc = useQueryClient();
@@ -158,7 +177,7 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
   const inCart = (id: number) => cart.find((l) => l.book.id === id)?.quantity ?? 0;
 
   function add(book: Book) {
-    if (book.stock - inCart(book.id) <= 0) toast(`"${book.title_ar}" غير متوفر في المخزون حسب النظام`, 'error');
+    if (book.stock - inCart(book.id) <= 0) toast(t('"{0}" غير متوفر في المخزون حسب النظام', book.title_ar), 'error');
     setCart((c) => {
       const i = c.findIndex((l) => l.book.id === book.id);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, quantity: l.quantity + 1 } : l));
@@ -174,7 +193,7 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
     if (!code) return;
     const exact = books.find((b) => b.isbn && b.isbn.replace(/-/g, '') === code);
     if (exact) { add(exact); setSearch(''); return; }
-    if (/^\d{10,13}$/.test(code)) { toast('الباركود غير موجود في الكتالوج', 'error'); setSearch(''); return; }
+    if (/^\d{10,13}$/.test(code)) { toast(t('الباركود غير موجود في الكتالوج'), 'error'); setSearch(''); return; }
     if (visible.length === 1) { add(visible[0]); setSearch(''); }
   }
 
@@ -227,14 +246,14 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
 
   return (
     <div className="pos-body">
-      <section className="pos-catalogue" aria-label="الكتب">
+      <section className="pos-catalogue" aria-label={t('الكتب')}>
         <div className="row">
-          <Input ref={searchRef} className="pos-search" placeholder="ابحث بالعنوان أو المؤلف، أو امسح الباركود" value={search} autoFocus
-            onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSearchEnter()} aria-label="بحث أو باركود" />
-          <Button variant="outline" size="lg" onClick={() => setHistoryOpen(true)}>مبيعات الجلسة</Button>
+          <Input ref={searchRef} className="pos-search" placeholder={t('ابحث بالعنوان أو المؤلف، أو امسح الباركود')} value={search} autoFocus
+            onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && onSearchEnter()} aria-label={t('بحث أو باركود')} />
+          <Button variant="outline" size="lg" onClick={() => setHistoryOpen(true)}>{t('مبيعات الجلسة')}</Button>
         </div>
         <div className="shelf-tabs">
-          <button className={`shelf-tab ${shelf === 'all' ? 'active' : ''}`} onClick={() => setShelf('all')}>كل الكتب</button>
+          <button className={`shelf-tab ${shelf === 'all' ? 'active' : ''}`} onClick={() => setShelf('all')}>{t('كل الكتب')}</button>
           {cats.data?.data.map((c) => (
             <button key={c.id} className={`shelf-tab ${shelf === c.id ? 'active' : ''}`} onClick={() => setShelf(c.id)}>
               <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: `var(--shelf-${c.shelf_color})`, marginInlineEnd: 6 }} />{c.name_ar}
@@ -250,27 +269,27 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
                 <span className="t">{b.title_ar}</span>
                 <span className="small muted">{b.author_name ?? ''}</span>
                 <span className="row" style={{ marginTop: 'auto' }}>
-                  <strong className="num">{kwd(effectivePrice(b), false)}</strong>
+                  <strong className="num">{fmt(fromFils(unitFils(b)), false)}</strong>
                   <span className="spacer" />
-                  {left <= 0 ? <Pill tone="red">نفد</Pill> : <span className="small muted num">{left}</span>}
+                  {left <= 0 ? <Pill tone="red">{t('نفد')}</Pill> : <span className="small muted num">{left}</span>}
                 </span>
               </button>
             );
           })}
-          {books.length > 0 && visible.length === 0 && <Empty title="لا توجد نتائج" />}
-          {books.length === 0 && <Empty title="جارٍ تحميل الكتب…" />}
+          {books.length > 0 && visible.length === 0 && <Empty title={t('لا توجد نتائج')} />}
+          {books.length === 0 && <Empty title={t('جارٍ تحميل الكتب…')} />}
         </div>
       </section>
 
-      <aside className="pos-cart" aria-label="السلة">
+      <aside className="pos-cart" aria-label={t('السلة')}>
         <div className="row" style={{ padding: 'var(--s-md)' }}>
-          <h3>السلة</h3>
+          <h3>{t('السلة')}</h3>
           {count > 0 && <span className="muted small">(<span className="num">{count}</span>)</span>}
           <span className="spacer" />
-          {cart.length > 0 && <Button variant="ghost" size="sm" onClick={reset}>تفريغ</Button>}
+          {cart.length > 0 && <Button variant="ghost" size="sm" onClick={reset}>{t('تفريغ')}</Button>}
         </div>
         <div className="pos-cart-items">
-          {cart.length === 0 && <Empty title="السلة فارغة">اضغط على كتاب أو امسح الباركود</Empty>}
+          {cart.length === 0 && <Empty title={t('السلة فارغة')}>{t('اضغط على كتاب أو امسح الباركود')}</Empty>}
           {cart.map((l) => (
             <CartRow key={l.book.id} line={l} onQty={(q) => setQty(l.book.id, q)} onDiscount={(f) => setLineDiscount(l.book.id, f)} />
           ))}
@@ -278,28 +297,28 @@ function SellScreen({ session, settings, onOffline }: { session: PosSession; set
         <div className="pos-cart-footer">
           {cart.length > 0 && (
             <div className="grid-2" style={{ gap: 8 }}>
-              <Input ltr inputMode="tel" placeholder="هاتف العميل (اختياري)" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="هاتف العميل" />
-              <Input ltr inputMode="decimal" placeholder="خصم على الفاتورة" value={orderDiscount} onChange={(e) => setOrderDiscount(e.target.value)} aria-label="خصم على الفاتورة" />
+              <Input ltr inputMode="tel" placeholder={t('هاتف العميل (اختياري)')} value={phone} onChange={(e) => setPhone(e.target.value)} aria-label={t('هاتف العميل')} />
+              <Input ltr inputMode="decimal" placeholder={t('خصم على الفاتورة')} value={orderDiscount} onChange={(e) => setOrderDiscount(e.target.value)} aria-label={t('خصم على الفاتورة')} />
             </div>
           )}
           <div className="totals">
-            <div className="line"><span>المجموع</span><span className="num">{kwd(fromFils(subtotal))}</span></div>
-            {discountFils > 0 && <div className="line"><span>خصم</span><span className="num">− {kwd(fromFils(discountFils))}</span></div>}
+            <div className="line"><span>{t('المجموع')}</span><span className="num">{fmt(fromFils(subtotal))}</span></div>
+            {discountFils > 0 && <div className="line"><span>{t('خصم')}</span><span className="num">− {fmt(fromFils(discountFils))}</span></div>}
           </div>
           <Button className="pay-btn" disabled={cart.length === 0 || total < 0} onClick={() => setPaying(true)}>
-            الدفع · <span className="num">{kwd(fromFils(total))}</span>
+            {t('الدفع ·')} <span className="num">{fmt(fromFils(total))}</span>
           </Button>
         </div>
       </aside>
 
-      {paying && <PaymentModal totalFils={total} busy={busy} onClose={() => setPaying(false)} onPay={pay} />}
+      {paying && <PaymentModal currency={pos.currency} totalFils={total} busy={busy} onClose={() => setPaying(false)} onPay={pay} />}
       {receipt && (
-        <Modal title={receipt.pending ? 'تم البيع (بانتظار المزامنة)' : `تم البيع · ${receipt.sale.number}`} onClose={() => setReceipt(null)} footer={<>
-          <Button size="lg" onClick={printReceipt}>طباعة الإيصال</Button>
-          <Button size="lg" variant="outline" onClick={() => { setReceipt(null); searchRef.current?.focus(); }} style={{ flex: 1 }}>بيع جديد</Button>
+        <Modal title={receipt.pending ? t('تم البيع (بانتظار المزامنة)') : t('تم البيع · {0}', receipt.sale.number)} onClose={() => setReceipt(null)} footer={<>
+          <Button size="lg" onClick={printReceipt}>{t('طباعة الإيصال')}</Button>
+          <Button size="lg" variant="outline" onClick={() => { setReceipt(null); searchRef.current?.focus(); }} style={{ flex: 1 }}>{t('بيع جديد')}</Button>
         </>}>
-          {receipt.sale.change_due && Number(receipt.sale.change_due) > 0 && <div className="change-box">الباقي للعميل <strong className="num">{kwd(receipt.sale.change_due)}</strong></div>}
-          {receipt.pending && <div className="banner amber">لا يوجد اتصال. حُفظت العملية على هذا الجهاز وستُرسل تلقائياً.</div>}
+          {receipt.sale.change_due && Number(receipt.sale.change_due) > 0 && <div className="change-box">{t('الباقي للعميل')} <strong className="num">{fmt(receipt.sale.change_due)}</strong></div>}
+          {receipt.pending && <div className="banner amber">{t('لا يوجد اتصال. حُفظت العملية على هذا الجهاز وستُرسل تلقائياً.')}</div>}
           <div style={{ background: 'var(--paper-100)', padding: 12, borderRadius: 8, maxHeight: 360, overflow: 'auto' }}>
             <Receipt sale={receipt.sale} pending={receipt.pending} location={session.location} cashier={user?.name} returnDays={settings?.pos_return_days} />
           </div>
@@ -317,24 +336,24 @@ function CartRow({ line, onQty, onDiscount }: { line: CartLine; onQty: (q: numbe
     <div className="cart-line">
       <div>
         <div style={{ fontWeight: 500 }}>{line.book.title_ar}</div>
-        <div className="small muted num">{kwd(effectivePrice(line.book))}</div>
+        <div className="small muted num">{fmt(fromFils(unitFils(line.book)))}</div>
       </div>
       <div className="num" style={{ textAlign: 'end' }}>
-        {kwd(fromFils(gross - line.discountFils), false)}
-        {line.discountFils > 0 && <div className="small muted" style={{ textDecoration: 'line-through' }}>{kwd(fromFils(gross), false)}</div>}
+        {fmt(fromFils(gross - line.discountFils), false)}
+        {line.discountFils > 0 && <div className="small muted" style={{ textDecoration: 'line-through' }}>{fmt(fromFils(gross), false)}</div>}
       </div>
       <div className="row">
         <div className="stepper">
-          <button onClick={() => onQty(line.quantity + 1)} aria-label="زيادة">+</button>
+          <button onClick={() => onQty(line.quantity + 1)} aria-label={t('زيادة')}>+</button>
           <span className="num">{line.quantity}</span>
-          <button onClick={() => onQty(line.quantity - 1)} aria-label="إنقاص">−</button>
+          <button onClick={() => onQty(line.quantity - 1)} aria-label={t('إنقاص')}>−</button>
         </div>
-        {!showDiscount && <Button variant="ghost" size="sm" onClick={() => setShowDiscount(true)}>خصم</Button>}
+        {!showDiscount && <Button variant="ghost" size="sm" onClick={() => setShowDiscount(true)}>{t('خصم')}</Button>}
       </div>
-      <Button variant="ghost" size="sm" style={{ color: 'var(--red)' }} onClick={() => onQty(0)}>حذف</Button>
+      <Button variant="ghost" size="sm" style={{ color: 'var(--red)' }} onClick={() => onQty(0)}>{t('حذف')}</Button>
       {showDiscount && (
-        <Input ltr inputMode="decimal" placeholder="خصم على السطر (د.ك)" defaultValue={line.discountFils ? fromFils(line.discountFils) : ''}
-          onChange={(e) => onDiscount(Math.min(toFils(e.target.value), gross))} style={{ gridColumn: '1 / -1' }} aria-label="خصم على السطر" />
+        <Input ltr inputMode="decimal" placeholder={t('خصم على السطر ({0})', currencyUnit(pos.currency))} defaultValue={line.discountFils ? fromFils(line.discountFils) : ''}
+          onChange={(e) => onDiscount(Math.min(toFils(e.target.value), gross))} style={{ gridColumn: '1 / -1' }} aria-label={t('خصم على السطر')} />
       )}
     </div>
   );
@@ -347,7 +366,7 @@ function localSale(p: SalePayload, cart: CartLine[]): OrderDetail {
   const cash = p.payments.find((x) => x.method === 'cash');
   return {
     id: 0, number: '', invoice_number: null, channel: 'pos', status: 'paid', payment_status: 'paid', payment_method: p.payments.length > 1 ? 'split' : p.payments[0].method,
-    total: fromFils(subtotal - toFils(p.discount)), subtotal: fromFils(subtotal), discount: p.discount ?? '0', delivery_fee: '0', refunded_total: '0',
+    currency: pos.currency, total: fromFils(subtotal - toFils(p.discount)), subtotal: fromFils(subtotal), discount: p.discount ?? '0', delivery_fee: '0', refunded_total: '0',
     customer_name: null, customer_phone: p.customer?.phone ?? null, customer_email: null, customer_id: null, shipping_address: null, coupon_code: null, notes: null,
     pos_session_id: null, stock_conflict: 0, created_at: new Date().toISOString(), items,
     payments: p.payments.map((x, i) => ({ id: i + 1, provider: x.method === 'cash' ? 'cash' : 'card_terminal', method: x.method, amount: x.amount, cash_given: x.cash_given ?? null, status: 'captured', track_id: null, payment_id: null, reference: x.reference ?? null, created_at: new Date().toISOString() })),
@@ -366,28 +385,28 @@ function SalesHistory({ session, settings, onClose }: { session: PosSession; set
   const lookup = useMutation({ mutationFn: (n: string) => api<OrderDetail>(`/admin/pos/sales/lookup/${encodeURIComponent(n)}`), onSuccess: (o) => setOpen(o.id) });
 
   return (
-    <Modal title="مبيعات الجلسة" onClose={onClose} wide>
+    <Modal title={t('مبيعات الجلسة')} onClose={onClose} wide>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (/^(P|INV)-\d+$/i.test(search.trim())) lookup.mutate(search.trim()); }}>
-        <Input placeholder="رقم الفاتورة (للبحث في جلسات سابقة اكتب الرقم كاملاً، مثل INV-10025)" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Button type="submit" variant="outline" disabled={!search.trim()}>بحث</Button>
+        <Input placeholder={t('رقم الفاتورة (للبحث في جلسات سابقة اكتب الرقم كاملاً، مثل INV-10025)')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Button type="submit" variant="outline" disabled={!search.trim()}>{t('بحث')}</Button>
       </form>
-      {lookup.error && <div className="banner red">لم يُعثر على الفاتورة</div>}
+      {lookup.error && <div className="banner red">{t('لم يُعثر على الفاتورة')}</div>}
       <table className="table">
-        <thead><tr><th>الوقت</th><th>الفاتورة</th><th>الكتب</th><th>الدفع</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+        <thead><tr><th>{t('الوقت')}</th><th>{t('الفاتورة')}</th><th>{t('الكتب')}</th><th>{t('الدفع')}</th><th>{t('الإجمالي')}</th><th>{t('الحالة')}</th></tr></thead>
         <tbody>
           {list.data?.data.map((o) => (
             <tr key={o.id} className="clickable" onClick={() => setOpen(o.id)}>
               <td className="num">{timeOnly(o.created_at)}</td>
               <td className="num">{o.number}</td>
               <td className="num">{o.item_count}</td>
-              <td>{o.payment_method === 'cash' ? 'نقداً' : o.payment_method === 'card' ? 'بطاقة' : 'مختلط'}</td>
-              <td className="num">{kwd(o.total)}</td>
-              <td>{o.status === 'paid' ? (Number(o.refunded_total) > 0 ? <Pill tone="amber">مرتجع جزئي</Pill> : <Pill tone="green">مدفوع</Pill>) : <Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill>}</td>
+              <td>{o.payment_method === 'cash' ? t('نقداً') : o.payment_method === 'card' ? t('بطاقة') : t('مختلط')}</td>
+              <td className="num">{fmt(o.total)}</td>
+              <td>{o.status === 'paid' ? (Number(o.refunded_total) > 0 ? <Pill tone="amber">{t('مرتجع جزئي')}</Pill> : <Pill tone="green">{t('مدفوع')}</Pill>) : <Pill tone={orderStatus[o.status].tone}>{orderStatus[o.status].label}</Pill>}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {list.data?.total === 0 && <Empty title="لا مبيعات في هذه الجلسة بعد" />}
+      {list.data?.total === 0 && <Empty title={t('لا مبيعات في هذه الجلسة بعد')} />}
       {open && <SaleDetail id={open} session={session} returnDays={settings?.pos_return_days} isAdmin={user?.role === 'admin'} onClose={() => setOpen(null)} />}
     </Modal>
   );
@@ -405,32 +424,32 @@ function SaleDetail({ id, session, returnDays, isAdmin, onClose }: { id: number;
   const done = (o: OrderDetail, msg: string) => { qc.setQueryData(['pos', 'sale', id], o); qc.invalidateQueries({ queryKey: ['pos'] }); setMode('view'); toast(msg); };
   const ret = useMutation({
     mutationFn: () => api<OrderDetail>(`/admin/pos/sales/${id}/return`, { body: { items: Object.entries(qty).filter(([, q]) => q > 0).map(([k, q]) => ({ order_item_id: Number(k), quantity: q })), method, reason: reason || null } }),
-    onSuccess: (o) => done(o, 'تم الاسترجاع وأُعيدت الكتب للمخزون'),
+    onSuccess: (o) => done(o, t('تم الاسترجاع وأُعيدت الكتب للمخزون')),
   });
-  const voidSale = useMutation({ mutationFn: () => api<OrderDetail>(`/admin/pos/sales/${id}/void`, { body: { reason } }), onSuccess: (o) => done(o, 'أُلغيت عملية البيع') });
+  const voidSale = useMutation({ mutationFn: () => api<OrderDetail>(`/admin/pos/sales/${id}/void`, { body: { reason } }), onSuccess: (o) => done(o, t('أُلغيت عملية البيع')) });
 
   if (!sale) return null;
   const canAct = sale.status !== 'cancelled' && sale.status !== 'refunded';
   const returnCount = Object.values(qty).reduce((s, q) => s + q, 0);
 
   return (
-    <Modal title={`فاتورة ${sale.invoice_number ?? sale.number}`} onClose={onClose} wide footer={mode === 'view' ? <>
-      <Button onClick={printReceipt}>طباعة</Button>
-      {canAct && <Button variant="outline" onClick={() => setMode('return')}>استرجاع كتب</Button>}
-      {canAct && isAdmin && sale.pos_session_id === session.id && Number(sale.refunded_total) === 0 && <Button variant="ghost" style={{ color: 'var(--red)' }} onClick={() => setMode('void')}>إلغاء البيع</Button>}
+    <Modal title={t('فاتورة {0}', sale.invoice_number ?? sale.number)} onClose={onClose} wide footer={mode === 'view' ? <>
+      <Button onClick={printReceipt}>{t('طباعة')}</Button>
+      {canAct && <Button variant="outline" onClick={() => setMode('return')}>{t('استرجاع كتب')}</Button>}
+      {canAct && isAdmin && sale.pos_session_id === session.id && Number(sale.refunded_total) === 0 && <Button variant="ghost" style={{ color: 'var(--red)' }} onClick={() => setMode('void')}>{t('إلغاء البيع')}</Button>}
     </> : mode === 'return' ? <>
-      <Button variant="danger" loading={ret.isPending} disabled={!returnCount} onClick={() => ret.mutate()}>استرجاع <span className="num">{returnCount}</span> كتاب</Button>
-      <Button variant="outline" onClick={() => setMode('view')}>رجوع</Button>
+      <Button variant="danger" loading={ret.isPending} disabled={!returnCount} onClick={() => ret.mutate()}>{t('استرجاع')} <span className="num">{returnCount}</span> {t('كتاب')}</Button>
+      <Button variant="outline" onClick={() => setMode('view')}>{t('رجوع')}</Button>
     </> : <>
-      <Button variant="danger" loading={voidSale.isPending} disabled={reason.trim().length < 2} onClick={() => voidSale.mutate()}>تأكيد الإلغاء</Button>
-      <Button variant="outline" onClick={() => setMode('view')}>رجوع</Button>
+      <Button variant="danger" loading={voidSale.isPending} disabled={reason.trim().length < 2} onClick={() => voidSale.mutate()}>{t('تأكيد الإلغاء')}</Button>
+      <Button variant="outline" onClick={() => setMode('view')}>{t('رجوع')}</Button>
     </>}>
       {(ret.error || voidSale.error) && <div className="banner red">{((ret.error ?? voidSale.error) as ApiError).message}</div>}
       {mode === 'view' && <div style={{ background: 'var(--paper-100)', padding: 12, borderRadius: 8 }}><Receipt sale={sale} location={session.location} cashier={user?.name} returnDays={returnDays} /></div>}
       {mode === 'return' && (
         <>
           <table className="table">
-            <thead><tr><th>الكتاب</th><th>المباع</th><th>المرتجع سابقاً</th><th>استرجاع</th></tr></thead>
+            <thead><tr><th>{t('الكتاب')}</th><th>{t('المباع')}</th><th>{t('المرتجع سابقاً')}</th><th>{t('استرجاع')}</th></tr></thead>
             <tbody>
               {sale.items.map((i) => {
                 const max = i.quantity - i.returned_quantity;
@@ -450,21 +469,21 @@ function SaleDetail({ id, session, returnDays, isAdmin, onClose }: { id: number;
             </tbody>
           </table>
           <div className="grid-2">
-            <Field label="طريقة إرجاع المبلغ">
+            <Field label={t('طريقة إرجاع المبلغ')}>
               <div className="row">
-                <label className="checkbox"><input type="radio" checked={method === 'cash'} onChange={() => setMethod('cash')} /> نقداً</label>
-                <label className="checkbox"><input type="radio" checked={method === 'card_terminal'} onChange={() => setMethod('card_terminal')} /> على البطاقة (جهاز كي نت)</label>
+                <label className="checkbox"><input type="radio" checked={method === 'cash'} onChange={() => setMethod('cash')} /> {t('نقداً')}</label>
+                <label className="checkbox"><input type="radio" checked={method === 'card_terminal'} onChange={() => setMethod('card_terminal')} /> {t('على البطاقة (جهاز كي نت)')}</label>
               </div>
             </Field>
-            <Field label="السبب"><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+            <Field label={t('السبب')}><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
           </div>
-          <div className="small muted">يُحسب المبلغ المسترجع بعد الخصومات تلقائياً.</div>
+          <div className="small muted">{t('يُحسب المبلغ المسترجع بعد الخصومات تلقائياً.')}</div>
         </>
       )}
       {mode === 'void' && (
         <>
-          <p style={{ margin: 0 }}>سيُلغى البيع بالكامل، وتعود الكتب للمخزون، ويُخصم المبلغ من نقد الجلسة.</p>
-          <Field label="سبب الإلغاء"><Input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></Field>
+          <p style={{ margin: 0 }}>{t('سيُلغى البيع بالكامل، وتعود الكتب للمخزون، ويُخصم المبلغ من نقد الجلسة.')}</p>
+          <Field label={t('سبب الإلغاء')}><Input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus /></Field>
         </>
       )}
     </Modal>
@@ -493,17 +512,17 @@ function CloseSession({ session, queueCount, onCancel, onClosed }: { session: Po
     return (
       <div className="pos-center">
         <div className="card card-pad pos-panel stack">
-          <h1>أُغلقت الجلسة</h1>
+          <h1>{t('أُغلقت الجلسة')}</h1>
           <div className="print-area receipt" style={{ width: '100%' }}>
-            <h2>ملخص الجلسة</h2>
+            <h2>{t('ملخص الجلسة')}</h2>
             <div className="c">{result.location} · {user?.name}</div>
             <hr />
             <SummaryTable s={result} />
             {result.notes && <><hr /><div>{result.notes}</div></>}
           </div>
           <div className="row">
-            <Button onClick={printReceipt}>طباعة الملخص</Button>
-            <Button variant="outline" onClick={() => { qc.invalidateQueries({ queryKey: ['pos'] }); onClosed(); }}>فتح جلسة جديدة</Button>
+            <Button onClick={printReceipt}>{t('طباعة الملخص')}</Button>
+            <Button variant="outline" onClick={() => { qc.invalidateQueries({ queryKey: ['pos'] }); onClosed(); }}>{t('فتح جلسة جديدة')}</Button>
           </div>
         </div>
       </div>
@@ -513,22 +532,22 @@ function CloseSession({ session, queueCount, onCancel, onClosed }: { session: Po
   return (
     <div className="pos-center">
       <form className="card card-pad pos-panel stack" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
-        <h1>إغلاق الجلسة</h1>
-        {queueCount > 0 && <div className="banner red">توجد <span className="num">{queueCount}</span> عملية بيع لم تُزامن بعد. انتظر عودة الاتصال قبل الإغلاق حتى يكون النقد المتوقع صحيحاً.</div>}
+        <h1>{t('إغلاق الجلسة')}</h1>
+        {queueCount > 0 && <div className="banner red">{t('توجد')} <span className="num">{queueCount}</span> {t('عملية بيع لم تُزامن بعد. انتظر عودة الاتصال قبل الإغلاق حتى يكون النقد المتوقع صحيحاً.')}</div>}
         <SummaryTable s={s} />
-        <Field label="النقد الموجود فعلياً في الصندوق (د.ك)">
-          <Input ltr className="pos-search" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus placeholder="0.000" />
+        <Field label={t('النقد الموجود فعلياً في الصندوق ({0})', currencyUnit(pos.currency))}>
+          <Input ltr className="pos-search" inputMode="decimal" value={counted} onChange={(e) => setCounted(e.target.value)} autoFocus placeholder={zeroFor(pos.currency)} />
         </Field>
         {counted && (
           <div className={`banner ${diff === 0 ? 'green' : Math.abs(diff) > threshold ? 'red' : 'amber'}`}>
-            {diff === 0 ? 'الصندوق مطابق تماماً.' : <>الفرق <strong className="num">{kwd(fromFils(diff))}</strong> {diff < 0 ? '(عجز)' : '(زيادة)'}{Math.abs(diff) > threshold && ' · أكبر من الحد المسموح، اكتب سبباً في الملاحظات'}</>}
+            {diff === 0 ? t('الصندوق مطابق تماماً.') : <>{t('الفرق')} <strong className="num">{fmt(fromFils(diff))}</strong> {diff < 0 ? t('(عجز)') : t('(زيادة)')}{Math.abs(diff) > threshold && t(' · أكبر من الحد المسموح، اكتب سبباً في الملاحظات')}</>}
           </div>
         )}
-        <Field label="ملاحظات"><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        <Field label={t('ملاحظات')}><Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         {m.error && <div className="banner red">{(m.error as ApiError).message}</div>}
         <div className="row">
-          <Button type="submit" size="lg" loading={m.isPending} disabled={!counted || (Math.abs(diff) > threshold && !notes.trim())}>إغلاق الجلسة</Button>
-          <Button type="button" size="lg" variant="outline" onClick={onCancel}>متابعة البيع</Button>
+          <Button type="submit" size="lg" loading={m.isPending} disabled={!counted || (Math.abs(diff) > threshold && !notes.trim())}>{t('إغلاق الجلسة')}</Button>
+          <Button type="button" size="lg" variant="outline" onClick={onCancel}>{t('متابعة البيع')}</Button>
         </div>
       </form>
     </div>
@@ -536,16 +555,17 @@ function CloseSession({ session, queueCount, onCancel, onClosed }: { session: Po
 }
 
 function SummaryTable({ s }: { s: PosSession }) {
+  const fmt = (v: string | null | undefined) => money(v, s.currency);
   const rows: [string, string | number | null | undefined, boolean?][] = [
-    ['عدد المبيعات', s.sale_count],
-    ['إجمالي المبيعات', s.sales_total && kwd(s.sales_total)],
-    ['النقد الافتتاحي', kwd(s.opening_float)],
-    ['مبيعات نقدية', s.cash_sales && kwd(s.cash_sales)],
-    ['مرتجعات نقدية', s.cash_refunds && Number(s.cash_refunds) ? `− ${kwd(s.cash_refunds)}` : null],
-    ['النقد المتوقع', s.expected_cash && kwd(s.expected_cash), true],
-    ['النقد الفعلي', s.counted_cash && kwd(s.counted_cash), true],
-    ['الفرق', s.difference && kwd(s.difference), true],
-    ['مبيعات البطاقة (كي نت)', s.card_sales && kwd(s.card_sales)],
+    [t('عدد المبيعات'), s.sale_count],
+    [t('إجمالي المبيعات'), s.sales_total && fmt(s.sales_total)],
+    [t('النقد الافتتاحي'), fmt(s.opening_float)],
+    [t('مبيعات نقدية'), s.cash_sales && fmt(s.cash_sales)],
+    [t('مرتجعات نقدية'), s.cash_refunds && Number(s.cash_refunds) ? `− ${fmt(s.cash_refunds)}` : null],
+    [t('النقد المتوقع'), s.expected_cash && fmt(s.expected_cash), true],
+    [t('النقد الفعلي'), s.counted_cash && fmt(s.counted_cash), true],
+    [t('الفرق'), s.difference && fmt(s.difference), true],
+    [t('مبيعات البطاقة (كي نت)'), s.card_sales && fmt(s.card_sales)],
   ];
   return (
     <table className="table">

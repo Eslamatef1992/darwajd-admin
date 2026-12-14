@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import type { Page } from '../api/client';
+import { isEn, setLang, t } from '../i18n';
 
 type BtnVariant = 'primary' | 'accent' | 'outline' | 'ghost' | 'danger';
 export function Button({ variant = 'primary', size, loading, block, className = '', children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant; size?: 'sm' | 'lg'; loading?: boolean; block?: boolean }) {
@@ -11,10 +12,10 @@ export function Button({ variant = 'primary', size, loading, block, className = 
   );
 }
 
-export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: ReactNode; error?: string; children: ReactNode; htmlFor?: string }) {
+export function Field({ label, hint, error, children, htmlFor }: { label?: string; hint?: ReactNode; error?: string; children: ReactNode; htmlFor?: string }) {
   return (
     <div className="field">
-      <label htmlFor={htmlFor}>{label}</label>
+      {label && <label htmlFor={htmlFor}>{label}</label>}
       {children}
       {error ? <span className="error" role="alert">{error}</span> : hint ? <span className="hint">{hint}</span> : null}
     </div>
@@ -29,6 +30,17 @@ export function Select({ className = '', ...rest }: SelectHTMLAttributes<HTMLSel
 }
 export function Textarea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return <textarea className={`textarea ${className}`} {...rest} />;
+}
+
+/** On/off toggle with its label. */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return (
+    <label className={`switch ${checked ? 'on' : ''}`}>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="track" aria-hidden="true"><i /></span>
+      <span>{label}</span>
+    </label>
+  );
 }
 
 export function Pill({ tone, children }: { tone: 'green' | 'amber' | 'red' | 'blue' | 'gray'; children: ReactNode }) {
@@ -93,12 +105,12 @@ export function Pagination<T>({ page, onPage }: { page?: Page<T>; onPage: (p: nu
   return (
     <div className="pagination">
       <span className="muted small">
-        {(page.page - 1) * page.pageSize + 1}–{Math.min(page.page * page.pageSize, page.total)} من {page.total}
+        {(page.page - 1) * page.pageSize + 1}–{Math.min(page.page * page.pageSize, page.total)} {t('من')} {page.total}
       </span>
       <span className="spacer" />
-      <Button variant="outline" size="sm" disabled={page.page <= 1} onClick={() => onPage(page.page - 1)}>السابق</Button>
+      <Button variant="outline" size="sm" disabled={page.page <= 1} onClick={() => onPage(page.page - 1)}>{t('السابق')}</Button>
       <span className="small num">{page.page} / {pages}</span>
-      <Button variant="outline" size="sm" disabled={page.page >= pages} onClick={() => onPage(page.page + 1)}>التالي</Button>
+      <Button variant="outline" size="sm" disabled={page.page >= pages} onClick={() => onPage(page.page + 1)}>{t('التالي')}</Button>
     </div>
   );
 }
@@ -115,7 +127,7 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
         <div className="modal-header">
           <h3>{title}</h3>
           <span className="spacer" />
-          <Button variant="ghost" size="sm" onClick={onClose} aria-label="إغلاق">✕</Button>
+          <Button variant="ghost" size="sm" onClick={onClose} aria-label={t('إغلاق')}>✕</Button>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-footer">{footer}</div>}
@@ -124,11 +136,11 @@ export function Modal({ title, onClose, children, footer, wide }: { title: strin
   );
 }
 
-export function ConfirmModal({ title, message, confirmLabel = 'تأكيد', danger, loading, onConfirm, onClose, children }: { title: string; message: ReactNode; confirmLabel?: string; danger?: boolean; loading?: boolean; onConfirm: () => void; onClose: () => void; children?: ReactNode }) {
+export function ConfirmModal({ title, message, confirmLabel = t('تأكيد'), danger, loading, onConfirm, onClose, children }: { title: string; message: ReactNode; confirmLabel?: string; danger?: boolean; loading?: boolean; onConfirm: () => void; onClose: () => void; children?: ReactNode }) {
   return (
     <Modal title={title} onClose={onClose} footer={<>
       <Button variant={danger ? 'danger' : 'primary'} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
-      <Button variant="outline" onClick={onClose}>تراجع</Button>
+      <Button variant="outline" onClick={onClose}>{t('تراجع')}</Button>
     </>}>
       <p style={{ margin: 0 }}>{message}</p>
       {children}
@@ -160,4 +172,13 @@ export const useToast = () => useContext(ToastCtx);
 export function BookCover({ src, title, color }: { src?: string | null; title: string; color?: string | null }) {
   if (src) return <img className="cover" src={src} alt="" loading="lazy" />;
   return <div className="cover" style={{ background: `var(--shelf-${color ?? 'novels'})` }} aria-hidden>{title.slice(0, 1)}</div>;
+}
+
+/** Switches between Arabic and English (saves and reloads). */
+export function LangToggle({ variant = 'ghost' }: { variant?: BtnVariant }) {
+  return (
+    <Button variant={variant} size="sm" lang={isEn ? 'ar' : 'en'} onClick={() => setLang(isEn ? 'ar' : 'en')}>
+      {isEn ? 'العربية' : 'English'}
+    </Button>
+  );
 }

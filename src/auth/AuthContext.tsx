@@ -5,7 +5,7 @@ import type { Role, User } from '../api/types';
 interface AuthState {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
+  login: (email: string, password: string, remember?: boolean) => Promise<User>;
   logout: () => void;
   can: (...roles: Role[]) => boolean;
 }
@@ -30,9 +30,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, [logout]);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, remember = true) => {
     const r = await api<{ token: string; user: User }>('/auth/login', { body: { email, password } });
-    tokenStore.set(r.token);
+    tokenStore.set(r.token, remember);
     setUser(r.user);
     return r.user;
   }, []);
